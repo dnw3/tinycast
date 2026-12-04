@@ -1,3 +1,7 @@
+#if TINYCAST_TESTING
+@testable import Tinycast
+#endif
+
 import Foundation
 
 /// The DNS servers set on the network service macOS routes through, as the placeholder needs them.

@@ -1,10 +1,17 @@
 import AppKit
 import Observation
 
+@MainActor
+protocol CustomCommandHandling: AnyObject {
+    func editCustomCommand(_ command: CustomCommand?)
+    func runCustomCommand(id: UUID, values: [String: String])
+    func deleteCustomCommand(id: UUID) async
+}
+
 /// Owns custom commands: the library, the one run funnel with its gates, and a deletion's cleanup.
 @MainActor
 @Observable
-final class CustomCommandCoordinator {
+final class CustomCommandCoordinator: CustomCommandHandling {
     private(set) var editor: CustomCommandEditorSession?
     private let store: CustomCommandStore
     private let settings: AppSettings
@@ -91,8 +98,10 @@ final class CustomCommandCoordinator {
         guard settings.customCommandsEnabled, let editor, editor.canSave else { return }
         do {
             var draft = editor.draft()
+            let confirmation: String
             if editor.original == nil {
                 try addCustomCommand(draft)
+                confirmation = String(localized: "Command created")
             } else {
                 guard let current = store.command(id: editor.id) else {
                     editor.errorMessage = String(
@@ -101,8 +110,10 @@ final class CustomCommandCoordinator {
                 }
                 draft.isEnabled = current.isEnabled
                 try updateCustomCommand(draft)
+                confirmation = String(localized: "Command saved")
             }
             cancelCustomCommandEditing()
+            core.showMessage(confirmation)
         } catch {
             editor.errorMessage = error.localizedDescription
         }

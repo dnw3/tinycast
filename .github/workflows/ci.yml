@@ -82,39 +82,21 @@ jobs:
             if [ -n "$warnings" ]; then echo "$warnings" | sed 's/^/::warning::/'; fi
           done
 
-      - name: Harnesses
-        env:
-          # Their results depend on the host, not the code: re-run them locally before merging.
-          # capture-ocr-test: exact small-text OCR, and Vision's recognizer differs by macOS version.
-          # FormInputTests: measures offscreen-rendered glyph pixels, which this runner does not draw.
-          # capture-video-test: the VM's paravirtualized video encoder sometimes never returns.
-          HOST_DEPENDENT: capture-ocr-test FormInputTests capture-video-test
+      - name: Swift Testing
         run: |
-          if ./Scripts/run-tests.sh; then exit 0; fi
-          failed=$(cd "${TMPDIR:-/tmp}/tinycast-harness" && ls *.failed 2>/dev/null | sed 's/\.failed$//')
-          [ -n "$failed" ] || exit 1
-          blocking=""
-          for name in $failed; do
-            if [[ " $HOST_DEPENDENT " == *" $name "* ]]; then
-              echo "::warning::$name failed on this runner; it is host-dependent, so re-run it locally."
-              echo "Host-dependent failure, verify locally: \`$name\`" >> "$GITHUB_STEP_SUMMARY"
-              echo "HOST_WARNINGS=${HOST_WARNINGS:-}$name " >> "$GITHUB_ENV"
-              HOST_WARNINGS="${HOST_WARNINGS:-}$name "
-            else
-              blocking="$blocking $name"
-            fi
-          done
-          if [ -n "$blocking" ]; then
-            echo "::error::Failed:$blocking"
-            exit 1
-          fi
+          set -o pipefail
+          TEST_RUNNER_PATH="$PATH" xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/tests.log"
 
       - name: Collect failure logs
         if: failure()
         run: |
           mkdir -p "$RUNNER_TEMP/failure-logs"
           cp "$RUNNER_TEMP"/build-*.log "$RUNNER_TEMP/failure-logs/" 2>/dev/null || true
-          cp "${TMPDIR:-/tmp}"/tinycast-harness/*.log "$RUNNER_TEMP/failure-logs/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/tests.log" "$RUNNER_TEMP/failure-logs/" 2>/dev/null || true
+          cp -R "$RUNNER_TEMP/Tests.xcresult" "$RUNNER_TEMP/failure-logs/" 2>/dev/null || true
           cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/failure-logs/" 2>/dev/null || true
 
       - name: Keep failure logs
@@ -139,5 +121,4 @@ jobs:
             else
               echo "CI 未通过（${RESULT}），需要处理后再合并。"
             fi
-            if [ -n "${HOST_WARNINGS:-}" ]; then echo "合并前请在本机复验：${HOST_WARNINGS}"; fi
           } | ./Scripts/notify-lark.sh "Tinycast · 同步 PR 的 CI 结果" "$PR_URL"

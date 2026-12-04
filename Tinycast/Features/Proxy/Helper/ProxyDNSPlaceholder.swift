@@ -1,3 +1,7 @@
+#if TINYCAST_TESTING
+@testable import Tinycast
+#endif
+
 import Foundation
 
 /// Sets the placeholder on the primary network service and puts the original back, via the record.

@@ -371,8 +371,8 @@ It is offered only on a single folder, since a many-item group's parent would hi
 ## Tests
 
 ```sh
-./Scripts/run-tests.sh cleanup-test
-./Scripts/run-tests.sh cleanup-walk-test
+xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast -destination platform=macOS \
+  -only-testing:TinycastTests/CleanupTests -only-testing:TinycastTests/CleanupWalkTests
 ```
 
 `cleanup-walk-test` builds a scratch home under a UUID temporary directory: discovery against it,

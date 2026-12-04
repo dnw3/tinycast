@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 @MainActor
 @Observable
-final class ClipboardManager {
+final class ClipboardManager: PasteboardCaptureControlling {
     /// Marker we attach to the pasteboard when *we* write to it, so polling ignores our own pastes.
     static let internalType = NSPasteboard.PasteboardType("com.tinycast.internal")
 
@@ -31,15 +31,17 @@ final class ClipboardManager {
 
     @ObservationIgnored private let store: ClipboardStore
     @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let pasteboard: NSPasteboard
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var sessionTokens: [NotificationToken] = []
     @ObservationIgnored private var lastChangeCount = 0
     @ObservationIgnored private var isCapturing = false
     @ObservationIgnored private var isCapturePaused = false
 
-    init(store: ClipboardStore, settings: AppSettings) {
+    init(store: ClipboardStore, settings: AppSettings, pasteboard: NSPasteboard = .general) {
         self.store = store
         self.settings = settings
+        self.pasteboard = pasteboard
     }
 
     // Isolated so teardown can touch the main-actor timer; the poll block is already weak.
@@ -85,7 +87,7 @@ final class ClipboardManager {
     // Re-baselining first is what stops a clip made in another session reading as new on resume.
     private func startPolling() {
         guard isCapturing, timer == nil else { return }
-        lastChangeCount = NSPasteboard.general.changeCount
+        lastChangeCount = pasteboard.changeCount
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
@@ -123,7 +125,7 @@ final class ClipboardManager {
 
     // Load-bearing: a mismatched count means a foreign write the next poll must still see.
     func synchronizeAfterTinycastPasteboardMutation(changeCount: Int) {
-        guard NSPasteboard.general.changeCount == changeCount else { return }
+        guard pasteboard.changeCount == changeCount else { return }
         lastChangeCount = changeCount
     }
 
@@ -145,7 +147,7 @@ final class ClipboardManager {
         return roots + [containers + bundleID + "/"]
     }
 
-    /// Both parameters are injected environment facts, so a harness can drive its own scratch.
+    /// Both parameters are injected environment facts, so a suite can drive its own scratch.
     nonisolated static func fileURLs(
         on pasteboard: NSPasteboard, volatileRoots roots: [String] = volatileRoots
     ) -> [String]? {
@@ -194,7 +196,7 @@ final class ClipboardManager {
     }
 
     private func poll() {
-        let pb = NSPasteboard.general
+        let pb = pasteboard
         guard !isCapturePaused, pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
 

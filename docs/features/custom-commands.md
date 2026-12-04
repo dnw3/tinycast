@@ -15,7 +15,7 @@ shortcut again. "Show in launcher" only hides the section; shortcuts keep workin
 ## Invariants
 
 - **`Model/CustomCommand.swift` and `Service/ShellCommandRunner.swift` stay free of AppKit and
-  SwiftUI** (Foundation plus Darwin for `mkstemp`) so `CustomCommandTests` can compile them standalone. That is why the confirmation gate
+  SwiftUI** (Foundation plus Darwin for `mkstemp`) so `CustomCommandTests` reaches them with no app surface. That is why the confirmation gate
   lives in `CustomCommandCoordinator` and not in the runner.
 - A command that runs arbitrary shell is a security surface: the confirmation step cannot be bypassed, and
   an import of executable commands warns before it applies.
@@ -76,8 +76,8 @@ working directory, root-search visibility, up to three arguments and the four ex
 monospaced native textarea without smart substitutions; its content grows with the page rather than
 scrolling internally. Tab walks the form, so ⌥Tab types a tab character.
 Argument rows keep their identities when one is removed, and Tab skips Add at the three-argument cap.
-⌘↵ validates and saves through the existing store; Escape discards the draft and restores the previous
-search and selection. Opening or saving is gated by the feature switch, just like running a command.
+⌘↵ validates and saves through the existing store, then confirms with a HUD: "Command created", or
+"Command saved" for an edit. Escape discards the draft and restores the previous search and selection. Opening or saving is gated by the feature switch, just like running a command.
 If the item is deleted from Settings during editing, Save reports that failure and keeps the draft.
 
 ## Execution contract
@@ -302,8 +302,8 @@ on grepping stderr, since 127 is equally a plain typo. The command string itself
 
 ### Manual checks
 
-`requiresConfirmation` lives in `AppCore` (AppKit, `@MainActor`) and so is out of reach of the
-Foundation-only harness. Verify by hand:
+`requiresConfirmation` lives in `AppCore` (AppKit, `@MainActor`) and so is out of reach of
+`CustomCommandTests`. Verify by hand:
 
 1. Activating a gated command from the palette hides the palette _before_ the dialog appears.
 2. ↵ at the dialog runs the command; Escape or clicking **Cancel** cancels.
@@ -324,7 +324,7 @@ Foundation-only harness. Verify by hand:
     nothing. A folder holding no script commands says so instead of reporting zero.
 14. Re-importing the same folder says nothing was left to import, rather than reporting zero.
 15. An imported command with arguments asks for them and the script receives them; the `"$@"`
-    forwarding has no harness coverage of the inline fields that fill it.
+    forwarding has no suite coverage of the inline fields that fill it.
 16. Two arguments sharing a name are separate fields; ↵ with a required one empty focuses it.
 17. Create and Edit in the launcher or Settings open the same form with all existing options. Escape
     discards changes and returns to the previous search; saving preserves aliases and hotkeys.
@@ -334,6 +334,8 @@ Foundation-only harness. Verify by hand:
     command as the script preview and actions; Run collects arguments and respects confirmation.
 20. From the browser, ⌘E opens the existing editor and Escape restores the query and row. ⌘N works
     with no matches; ⌃X opens the deletion confirmation, and Cancel leaves the command intact.
+21. With **Load shell environment** on, an alias defined only in `~/.zshrc` runs, and `read -r x`
+    fails at once instead of hanging.
 
 ## Importing Raycast scripts
 

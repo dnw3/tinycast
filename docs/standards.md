@@ -37,6 +37,11 @@ press. `InputSourceSwitcher` uses HIToolbox's TIS APIs because they remain the p
 enumerating and selecting keyboard input sources. Neither use is inertia, and raw C pointers never
 cross an asynchronous actor boundary.
 
+Private SPI is a last resort for a capability no public API offers. Each is bound with `dlsym` in the
+one file that uses it, so a macOS without it falls back instead of crashing. SPI that changes a macOS
+setting runs only when the user asks and can be reversed: Bluetooth power, the Hyper Key remap, and
+`SpotlightShortcut`, which turns off Spotlight's shortcut only through onboarding's Replace Spotlight.
+
 ## Architecture and feature organization
 
 Full detail in [architecture.md](architecture.md); the rules a new feature has to satisfy:
@@ -56,7 +61,7 @@ Full detail in [architecture.md](architecture.md); the rules a new feature has t
 
 Feature work reaches the app through a **coordinator**, called by `AppCore` and by views via
 `@Environment`. Confirmation gates live in the coordinator, never in the runner, which is what lets
-`ShellCommandRunner` and `SystemActionRunner` stay harness-compilable while the "are you sure?" step
+`ShellCommandRunner` and `SystemActionRunner` stay testable without a UI while the "are you sure?" step
 remains unbypassable.
 
 ## Naming
@@ -295,7 +300,7 @@ names, emoji keywords) reads macOS's own list through `SystemLanguages.preferred
 
 ## What is actually checked
 
-Everything above is guidance. The mechanical bar (the harnesses, the purity grep, lint and a
+Everything above is guidance. The mechanical bar (the test suite, lint with its purity check, and a
 clean build) is one list, in [testing.md](testing.md#definition-of-done), so that it cannot drift by
 being written down twice. Anything not on it is a judgement call: make it, and say why in the PR if it
 is not obvious.

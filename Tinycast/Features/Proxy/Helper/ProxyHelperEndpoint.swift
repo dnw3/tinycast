@@ -1,3 +1,7 @@
+#if TINYCAST_TESTING
+@testable import Tinycast
+#endif
+
 import Foundation
 
 /// One client's side of the helper; each call is handed to the supervisor in arrival order.

@@ -5,11 +5,13 @@
 - `KeyShortcut`: Sendable model, Carbon keycode + modifiers, layout-aware glyphs via `UCKeyTranslate`.
 - `HotKeyBinding`: what an action is bound to: `.combo(KeyShortcut)`,
   `.doubleTap(DoubleTapModifier)`, sided `.modifier` / `.doubleModifier`, `.globe`, or `.doubleGlobe`.
-- `HotKeyCenter`: the Carbon `RegisterEventHotKey` layer, pausable.
+- `HotKeyCenter` wraps Carbon's `RegisterEventHotKey`. `HotKeyManager` takes a
+  `HotKeyRegistering` so tests can check which shortcuts it would register.
 - Dictation alone also observes Carbon's key-release event for hold-to-talk.
 - `DoubleTapModifier` / `DoubleTapDetector`: the double-tap recognizer.
 - `ModifierKey` / `ModifierKeyDetector`: reported sides, lone presses, taps and holds.
-- `ModifierTapMonitor`: the shared modifier-only tap, including Dictation's hold/release callbacks.
+- `ModifierTapMonitor` owns the modifier-only tap and Dictation's hold and release callbacks.
+  Its installer accepts a private Mach port for the dispatch suite.
 
 `HotKeyManager` owns them all: persistence, conflict lookup, and dispatch. Every action reads and
 writes one `HotKeyBinding`, so all cases share persistence, conflict detection, the recorder and
@@ -18,12 +20,16 @@ the keycap rendering; only the _engine_ differs.
 Carbon's dispatcher enters through an explicit `@MainActor` callback. Press and release handlers
 return `OSStatus` synchronously, preserving event order and hold-to-talk release handling.
 
-While one of Tinycast's own menus tracks, AppKit leaves hot keys queued until it closes and runs no
-main-queue work either, so a shortcut pressed over an open menu used to wait for it. `HotKeyCenter`
-watches menus begin and end tracking and, meanwhile, delivers queued hot keys from a common-mode
-timer, then closes the menu so whatever the key opened receives events. An action that still needs
-the menu takes `holdTrackingMenus()` and closes it itself: a screenshot does, after taking the
-display with the menu on it.
+Onboarding's last step listens instead of waiting for a click: `startListening(for:)` opens a
+`.live` capture that stays on while the window is key. It records combinations and double taps as
+they are typed, lets plain keys such as Return reach the window, and reads a press of the current
+binding as a try, which ends onboarding. Only it checks combinations against enabled macOS shortcuts
+and probes for a conflicting Carbon registration. When Spotlight holds the shortcut and no
+Tinycast action does, onboarding offers Replace Spotlight: `SpotlightShortcut` turns that symbolic
+hotkey off live and in `com.apple.symbolichotkeys`, so it stays off after the next login. Tinycast
+takes the shortcut only if nothing else holds it once Spotlight is off, and otherwise turns Spotlight
+back on. Undo turns Spotlight back on, and restores the previous binding while the launcher still
+uses Spotlight's shortcut.
 
 ## Invariants
 
@@ -50,6 +56,8 @@ display with the menu on it.
 - **`KeyShortcut.hyperChord(includesShift:)` is the only spelling of the Hyper chord**, read by both the
   ✦ collapse and the re-point below. `HyperKeyEngine` composes its own flags because it also needs the
   left-side device bits, which no display path wants.
+- **The private symbolic-hotkey SPI lives in `Service/SpotlightShortcut.swift` alone**, resolved at
+  runtime, so a macOS without it shows the ordinary conflict warning instead of Replace Spotlight.
 - **The private HID SPI lives in `Platform/HIDEventSystem.swift` alone**, resolved at runtime, so a
   macOS without it degrades the Hyper Key to `.remapUnavailable` instead of crashing.
 - **`KeyboardRemapper` only ever removes the Hyper Key's own entries**, tracked in its recovery journal,
@@ -163,7 +171,7 @@ register a modifier-only shortcut at all, so this is a separate engine that meet
 at `HotKeyBinding`.
 
 `DoubleTapDetector` is the recognizer: Foundation-only, pure, and clock-injected (`now` is a caller-
-supplied monotonic timestamp), so `Tests/HotKeyTests.swift` drives it without an event tap. A **tap**
+supplied monotonic timestamp), so `HotKeyTests` drives it without an event tap. A **tap**
 is a press that starts from no modifiers held, keeps exactly one of the four held with no `fn`
 alongside, sees no key press or mouse click, and is released within `maxHold` (250 ms). A
 **double-tap** is a second tap of the same modifier
@@ -238,7 +246,8 @@ installed or repaired.
 
 ### Per-keyboard remapping
 
-`KeyboardRemapper` writes through `HIDEventSystem`, the private IOKit SPI `hidutil` itself drives. It is
+`KeyboardRemapper` writes through a `KeyboardMappingSystem`. The app uses `HIDEventSystem`, which
+drives the same private IOKit SPI as `hidutil`. `HyperKeyTests` supplies fake keyboards. The SPI is
 bound with `dlsym` in `Platform/HIDEventSystem.swift`, the only file that touches it, so a macOS that
 drops a symbol reports `.remapUnavailable` instead of crashing. Each keyboard's original Caps Lock
 mapping is preserved. A matching entry already placed by another tool is left unowned; Tinycast only

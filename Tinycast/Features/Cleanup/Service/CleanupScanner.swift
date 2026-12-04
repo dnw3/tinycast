@@ -15,6 +15,7 @@ nonisolated enum CleanupScanner {
         var largeFileThreshold = CleanupFilePolicy.defaultLargeThreshold
         /// Installed and running apps' bundle IDs; a leftover is never related to one of these.
         var knownBundleIDs: Set<String> = []
+        var discoverToolItems: @Sendable (Environment) async -> [CleanupItem] = CleanupToolScanner.discover
     }
 
     @concurrent
@@ -38,7 +39,7 @@ nonisolated enum CleanupScanner {
 
     private static func addSources(_ environment: Environment, to group: inout TaskGroup<[CleanupItem]>) {
         group.addTask { localItems(environment) }
-        group.addTask { await CleanupToolScanner.discover(environment) }
+        group.addTask { await environment.discoverToolItems(environment) }
         group.addTask { await CleanupProjectScanner.discover(environment) }
         group.addTask { await CleanupFileScanner.discover(environment) }
         group.addTask { CleanupCloudScanner.discover(environment) }

@@ -1,3 +1,7 @@
+#if TINYCAST_TESTING
+@testable import Tinycast
+#endif
+
 import Foundation
 import ImageIO
 import PDFKit

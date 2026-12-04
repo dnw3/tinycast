@@ -149,3 +149,11 @@ final class AppSettings {
 final class NotificationToken {
     init(_ observer: Any, center: NotificationCenter) {}
 }
+
+@MainActor
+protocol PasteboardCaptureControlling: AnyObject {
+    func pauseCapture()
+    func resumeCapture()
+    func prepareForTinycastPasteboardMutation()
+    func synchronizeAfterTinycastPasteboardMutation(changeCount: Int)
+}

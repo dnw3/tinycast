@@ -54,7 +54,7 @@ Model import 纯度及严格签名检查通过。未重新执行截图、翻译�
 | Disk Cleanup | 磁盘清理（部分改编自 Purge，MIT，见 `NOTICE.md`）；源码在 `Tinycast/Features/Cleanup/`，约束见 [Disk Cleanup](features/cleanup.md)。动过的上游文件：`AppCore`、`PaletteMode`、`PaletteScreen`、`RootPaletteView`、`UninstallScreen`、`UpdateReadiness`、`CommandID`、`CommandCatalog`、`LauncherCoordinator`、`SettingsTab`、`SettingsAnchor`、`SettingsSearchCatalog`、`SettingsDetailView`、`SettingsFileKey`、`SettingsFileSchema`、`AppSettingsKey`、`SettingsBackupCoverage`、`MenuBarItem`（低空间时的「释放空间」行）、`ToolRunner`（新增环境变量、工作目录、关闭 stdin 与取消终止）、`DialogController`（确认框的「取消」默认值改为本地化，由 `AppCore.confirm` 提供）。设置页的完全磁盘访问权限行是有意从 File Search 复制的 |
 | Clipboard | 参照 Maccy 的改进与富文本后续方案见 [剪贴板 Plan](plans/clipboard-plan.md)。动过的上游文件：`ClipboardStore`（`content_hash` 与 `rich_path` 列、FTS 前缀索引迁移、图片与 RTF 的过期检查）、`ClipboardManager`（忽略类型、JPEG/HEIC、RTF 捕获、暂停记录）、`Paster`（RTF 写回、纯文本粘贴只写 `.string`）、`ASCIIKeyboardLayout`（⌘V 跟随布局）、`ClipboardCoordinator`、`ClipboardScreen`、`PaletteWindowController`（从 Tinycast 自己的窗口唤出后收起时，把键盘焦点和正在编辑的输入框连同光标还给原来的窗口：否则 AppKit 交给主窗口而跳过其上的编辑面板，SwiftUI 输入框在启动器持有焦点时也会丢掉编辑状态，剪贴板粘贴因此落空）、`ClipboardView`（命中高亮）、`ClipboardSettingsView`（占用空间、确认框）、`CommandID`、`CommandCatalog`、`LauncherCoordinator`，以及 `RootPaletteView`（剪贴板与文件搜索筛选器标题改为本地化显示；隐藏时返回主搜索不再给搜索框设焦点，否则 SwiftUI 会抢走其他窗口里正在编辑的输入框）；`GeneralSettingsView`、`MCPSettingsSection`、`AIProvidersPanel` 的系统确认框改为 `core.confirm` |
 | WebP | 用户批准的官方 libwebp 依赖及短生命周期 helper；版本、校验和、更新规则见 [Vendor/README.md](../Vendor/README.md) |
-| Proxy | 内置代理（mihomo，GPL-3.0，见 `NOTICE.md`；版本锁定在 `Vendor/mihomo/core.env`）；源码在 `Tinycast/Features/Proxy/`，设计见 [Spec](plans/proxy-spec.md)、进度见 [Plan](plans/proxy-plan.md)。动过的上游文件：`AppCore`（持有与观察代理、`handleReopen` 聚焦代理窗口）、`AppWindowController`（窗口带 `.moveToActiveSpace`：从全屏应用里打开或唤起时跟到当前空间，否则激活后新建的窗口会落到别的桌面且不切换过去）、`CommandID`、`CommandCatalog`、`LauncherCoordinator`、`LauncherScreen` 与 `LauncherList`（状态卡）、`PaletteMode`、`RootPaletteView`（选择节点、选择策略、添加规则三个子屏）、`SettingsTab`、`SettingsAnchor`、`SettingsSearchCatalog`、`SettingsDetailView`、`KeychainSecretStore`（`proxy-subscriptions` scope）、`project.yml`（打包内核与 `TinycastProxyHelper` 目标）、`Scripts/run-tests.sh`、`Scripts/verify-signature.sh`（助手与内核的签名身份和硬化运行时）、`Localizable.xcstrings`、`NOTICE.md`，以及文档 `development.md`（含 `gen-proxy-rules.js`）、`testing.md`、`signing.md`、`ui.md`（代理窗口一节）。功能文档是 [proxy.md](features/proxy.md)。代理窗口复用设置的 `SettingsWindowChrome`、`SettingsEditorPresenter`、`SettingsNavigationState` 与编辑面板组件，上游改它们的接口时代理窗口会编译失败。`Scripts/release-fork.sh` 打包前先运行 `fetch-mihomo.sh`，核对 `core.env` 锁定的版本，并运行 `verify-signature.sh`。复用但未修改的有 `AppVersion`、`ReleaseArchitecture`、`ToolRunner`、`Platform/Compression/Zlib`、`ProcessExit`、`AppPaths`、`FuzzyMatch`、`LeadCardColumn`：上游改了它们的接口，同步时代理会编译失败 |
+| Proxy | 内置代理（mihomo，GPL-3.0，见 `NOTICE.md`；版本锁定在 `Vendor/mihomo/core.env`）；源码在 `Tinycast/Features/Proxy/`，设计见 [Spec](plans/proxy-spec.md)、进度见 [Plan](plans/proxy-plan.md)。动过的上游文件：`AppCore`（持有与观察代理、`handleReopen` 聚焦代理窗口）、`AppWindowController`（窗口带 `.moveToActiveSpace`：从全屏应用里打开或唤起时跟到当前空间，否则激活后新建的窗口会落到别的桌面且不切换过去）、`CommandID`、`CommandCatalog`、`LauncherCoordinator`、`LauncherScreen` 与 `LauncherList`（状态卡）、`PaletteMode`、`RootPaletteView`（选择节点、选择策略、添加规则三个子屏）、`SettingsTab`、`SettingsAnchor`、`SettingsSearchCatalog`、`SettingsDetailView`、`KeychainSecretStore`（`proxy-subscriptions` scope）、`project.yml`（打包内核与 `TinycastProxyHelper` 目标）、`Tests/TinycastTests/Proxy/`、`Scripts/verify-signature.sh`（助手与内核的签名身份和硬化运行时）、`Localizable.xcstrings`、`NOTICE.md`，以及文档 `development.md`（含 `gen-proxy-rules.js`）、`testing.md`、`signing.md`、`ui.md`（代理窗口一节）。功能文档是 [proxy.md](features/proxy.md)。代理窗口复用设置的 `SettingsWindowChrome`、`SettingsEditorPresenter`、`SettingsNavigationState` 与编辑面板组件，上游改它们的接口时代理窗口会编译失败。`Scripts/release-fork.sh` 打包前先运行 `fetch-mihomo.sh`，核对 `core.env` 锁定的版本，并运行 `verify-signature.sh`。复用但未修改的有 `AppVersion`、`ReleaseArchitecture`、`ToolRunner`、`Platform/Compression/Zlib`、`ProcessExit`、`AppPaths`、`FuzzyMatch`、`LeadCardColumn`：上游改了它们的接口，同步时代理会编译失败 |
 
 Capture 仍有原生验收未关闭。以[交付状态](plans/capture-delivery-status.md)和
 [验收清单](plans/capture-acceptance.md)为准；源码、构建、单元回归通过，分别记录，不扩写成完整交付结论。
@@ -84,7 +84,7 @@ Capture 仍有原生验收未关闭。以[交付状态](plans/capture-delivery-s
 | Workflow | 触发 | 做什么 |
 | --- | --- | --- |
 | [`upstream-sync.yml`](../.github/workflows/upstream-sync.yml) | 每天北京时间约 09:17，或 Actions 页手动 | 把上游 `main` 快进到 `upstream-main`；`main` 落后时开或更新 PR `upstream-main → main`，正文列出上游提交和预演出的冲突文件 |
-| [`ci.yml`](../.github/workflows/ci.yml) | 指向 `main` 的 PR、`main` 的推送、手动 | `macos-26` 上检查生成的工程、Model 纯度、lint 与本地化、Debug / Release 构建、全量 harness |
+| [`ci.yml`](../.github/workflows/ci.yml) | 指向 `main` 的 PR、`main` 的推送、手动 | `macos-26` 上检查生成的工程、Model 纯度、lint 与本地化、Debug / Release 构建、全量 Swift Testing |
 
 同步 PR 的三种结果：
 
@@ -100,10 +100,8 @@ CI runner 使用它上面最新的 Xcode（2026-10 为 Xcode 26.6 / Swift 6.3）
 按旧编译器的限制改写代码，不要在 CI 里换版本绕过。已有一处：`HyperKeyEngine` 补了显式 `init`，
 因为 Swift 6.3 遇到带默认值的 `private` 存储属性会把逐成员初始化器变成 private；上游删掉这些属性或
 GitHub runner 换上 Xcode 27 后可去掉。
-`ci.yml` 的 `HOST_DEPENDENT` 列出结果取决于主机的 harness：`capture-ocr-test` 逐字比对小字 OCR，
-Vision 识别器随 macOS 版本变化；`FormInputTests` 检查离屏渲染的字形像素，runner 上画不出来；
-`capture-video-test` 依赖视频编码，runner 虚拟机的虚拟化编码器偶尔挂住直到 300 秒超时。
-它们在 CI 失败只记警告并写进运行摘要，合并前须在本机跑通；其他 harness 失败一律判红。
+`ci.yml` 通过 Tinycast scheme 运行 Swift Testing，并保留失败时的测试日志和 `.xcresult`。
+Vision 小字 OCR、离屏字形和视频编码依赖主机，分析失败时对照本机结果。
 
 上游的 `release.yml`、`triage.yml`、`coauthors.yml`、`website.yml` 在 fork 里已停用
 （`gh workflow disable`，不改文件，避免与上游冲突）。上游以后新增 workflow 时，同步后在 Actions 页确认并停用。
@@ -129,9 +127,8 @@ Read and write，然后存入仓库 Settings → Secrets and variables → Actio
    正文列出上游提交和预演出的冲突文件。
 2. 看 CI：`gh pr checks <号> -R dnw3/tinycast`；排队较久时等它结束，不在 CI 未完成时合并。
 3. 按情况处理：
-   - **无冲突、CI 绿**：运行摘要里有 `capture-ocr-test` / `FormInputTests` 的警告时，先在本机
-     `./Scripts/run-tests.sh <名字>` 跑通；再 `gh pr merge <号> -R dnw3/tinycast --merge`。
-     只能用 `--merge`，不加 `--delete-branch`。
+   - **无冲突、CI 绿**：按 [测试文档](testing.md#the-test-suite) 复验相关 Swift Testing suite，
+     再执行 `gh pr merge <号> -R dnw3/tinycast --merge`。保留 `upstream-main` 分支。
    - **无冲突、CI 红**：读失败步骤的日志（`gh run view <run> -R dnw3/tinycast --log-failed`）。
      本地化缺中文、旧编译器不兼容等在本地 `main` 上合并 `origin/upstream-main` 后修复，按"同步全部更新"验证并推送。
    - **有冲突**：按下一节"同步全部更新"在本地 merge、解决并推送 `main`；PR 会自动标为已合并。
@@ -260,7 +257,7 @@ codesign --verify --deep --strict /Applications/Tinycast.app && open /Applicatio
    2026-10-12 已导出 `.p12` 并演练过导入，由用户保管在密码管理器。重新备份时在"钥匙串访问 → 我的证书"里
    右键这一项单独导出；不要用 signing.md 的 `security export -t identities`，它会导出钥匙串里的全部身份，
    包括公司设备证书。
-4. 验证：`./Scripts/run-tests.sh`、`./Scripts/lint.sh`，然后按"本机安装"构建安装。
+4. 验证：运行 [Swift Testing 全量测试](testing.md#the-test-suite) 和 `./Scripts/lint.sh`，然后按"本机安装"构建安装。
 
 ## 给熟人分发
 
@@ -311,6 +308,17 @@ Dev 不通过应用内更新器更新，继续使用本分支的新代码需要�
 面向更多人的正式分发还需要 Developer ID 签名与公证、独立的应用名和 bundle ID，目前不做；现有机制见 [updates](features/updates.md) 与 [release](release.md)。
 
 ## 最近一次源码同步
+
+| 项目 | 2026-12-05 记录 |
+| --- | --- |
+| 上游基线 | `d24fbaf0`（上一轮 `ed7c2917`） |
+| 同步方式 | [PR #12](https://github.com/dnw3/tinycast/pull/12) 的 15 个上游提交在本地合并，处理 44 个冲突文件 |
+| 上游改动 | 首次引导改版，辅助功能授权改为可选，文件搜索与剪贴板历史支持 Quick Look，计算器支持裸写摄氏与华氏，快速链接、片段与自定义命令保存时显示 HUD |
+| Fork 适配 | 保留剪贴板内容去重和富文本附件、统一的 OCR helper、菜单跟踪期间的截图热键以及划词翻译的剪贴板借用逻辑。应用标识与更新源沿用 fork 配置 |
+| 测试迁移 | 本地和 CI 改用 Tinycast scheme 中的 Swift Testing。截图、翻译、磁盘清理、代理和剪贴板的回归纳入 `TinycastTests`，保留 OCR 异常退出和代理控制协议的子进程夹具 |
+| 自动检查 | Xcode 27.2 Debug 构建无 Swift 警告，lint、本地化、Model 纯度和 XcodeGen 一致性通过。全量运行覆盖 2,948 项测试，修正 WebP 进程夹具和文件扩展名归属的两项失败后，相关 4 套件的 70 项测试复验全绿 |
+
+### 2026-11-26 同步记录
 
 | 项目 | 2026-11-26 记录 |
 | --- | --- |

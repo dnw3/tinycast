@@ -28,7 +28,6 @@ enum AccessibilityReplacement: Equatable {
     var fallsBackToEvents: Bool { self == .unavailable }
 }
 
-/// The two judgements a replacement makes, kept pure so the harness can drive both tiers.
 enum TextReplacementPolicy {
     enum KeywordState: Equatable {
         case matched(NSRange)
@@ -97,17 +96,25 @@ final class DeliveryCompletion {
 }
 
 @MainActor
+protocol PasteboardCaptureControlling: AnyObject {
+    func pauseCapture()
+    func resumeCapture()
+    func prepareForTinycastPasteboardMutation()
+    func synchronizeAfterTinycastPasteboardMutation(changeCount: Int)
+}
+
+@MainActor
 final class TextInjector {
     typealias AutomaticGeneration = UInt
 
-    private let clipboardManager: ClipboardManager
+    private let clipboardManager: any PasteboardCaptureControlling
     private let settings: AppSettings
     private let deliveryQueue: DeliveryQueue
     private var automaticGeneration: AutomaticGeneration = 0
     private var activePasteboardLease: TemporaryPasteboardLease?
 
     init(
-        clipboardManager: ClipboardManager, settings: AppSettings,
+        clipboardManager: any PasteboardCaptureControlling, settings: AppSettings,
         deliveryQueue: DeliveryQueue = DeliveryQueue()
     ) {
         self.clipboardManager = clipboardManager
@@ -240,14 +247,17 @@ final class TextInjector {
                     promptForInteractiveAccessibility: true)
             else { return nil }
         }
-        return await copySelection(
-            from: targetApp, pasteboard: NSPasteboard.general, performCopy: performCopy)
+        return await borrowSelection(on: NSPasteboard.general) {
+            if let performCopy {
+                guard performCopy() else { throw CancellationError() }
+            } else {
+                Paster.postCommandC(toPid: targetApp?.processIdentifier)
+            }
+        }
     }
 
-    /// Split for the harness, which drives a stub pasteboard rather than another app.
-    func copySelection(
-        from targetApp: NSRunningApplication?, pasteboard: any PasteboardAccess,
-        performCopy: (@MainActor () -> Bool)? = nil
+    func borrowSelection(
+        on pasteboard: any PasteboardAccess, requestCopy: () throws -> Void
     ) async -> String? {
         // A second borrow would snapshot the first's copy and read its restore as a selection.
         guard !Task.isCancelled, !isBorrowingCopy,
@@ -261,11 +271,7 @@ final class TextInjector {
             isBorrowingCopy = false
         }
 
-        if let performCopy {
-            guard performCopy() else { return nil }
-        } else {
-            Paster.postCommandC(toPid: targetApp?.processIdentifier)
-        }
+        guard (try? requestCopy()) != nil else { return nil }
         for _ in 0..<Self.copyPollAttempts {
             guard await wait(for: Self.copyPollInterval) else { return nil }
             guard pasteboard.changeCount != original.changeCount else { continue }

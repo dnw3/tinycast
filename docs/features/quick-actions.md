@@ -39,8 +39,8 @@ selectable Markdown renderer with AI Chat.
   replace text the first had already changed. `QuickActionCoordinator` holds a single task and
   refuses a second while it lives; a generation token stops a task that finishes after being
   cancelled from clearing the newer handle.
-- **`Model/` stays Foundation-only.** `quick-action-test` compiles that folder standalone, which is
-  what keeps `FoundationModels` in `Service/` and `UI/`.
+- **`Model/` stays Foundation-only.** `FoundationModels`, `Translation` and `NaturalLanguage` live in
+  `Service/` and `UI/`, so `QuickActionTests` checks every `Model/` type without a framework session.
 - **Quick Actions route themselves.** `quickActionModel` is a second routing decision, defaulting to
   Apple Intelligence and falling back to chat's model. A shortcut pressed all day should not bill an
   API every time, and that is not a choice chat's default can make on its behalf.
@@ -109,7 +109,7 @@ prompt, because importing them would change results without the reader seeing th
 
 `CustomQuickAction` is `id`, `name`, `iconSymbol`, `instructions`, `previewsResult`, `createdAt`.
 `CustomQuickActionStore` keeps them as JSON in Application Support, ordered by `createdAt`, under an
-injected directory so the harness gets a throwaway one. Name and instructions must be non-empty;
+injected directory so `QuickActionTests` gets a throwaway one. Name and instructions must be non-empty;
 nothing else is rejected, including a name a shipped action already uses.
 
 **Replace / Preview rides the record.** `QuickActionSettings` keys on `BuiltInQuickAction`, which
@@ -277,6 +277,6 @@ failure handler, so automatic expansion stays silent as before.
 - Save a custom action with its own model, delete it, and confirm no route is left in
   `quickActionModelOverrides`.
 - Revoke Accessibility while enabled: a HUD explains instead of failing silently.
-- Harnesses: `QuickActionTests` (action metadata, prompt boundaries, preview choices, routes and
+- Suites: `QuickActionTests` (action metadata, prompt boundaries, preview choices, routes and
   their repair) and
   `TextDiffTests` (exact chunks, coalescing, Unicode, ties, token boundaries and fast paths).

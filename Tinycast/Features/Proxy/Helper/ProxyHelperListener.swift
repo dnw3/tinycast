@@ -1,3 +1,7 @@
+#if TINYCAST_TESTING
+@testable import Tinycast
+#endif
+
 import Foundation
 
 /// Admits only the Tinycast the grant names: its signature on the listener, its user here.
