@@ -74,7 +74,7 @@ struct ClipboardSettingsView: View {
                     }
                 } label: {
                     SettingsRowTitle(.clipboardDisabledApplications, "Clear history")
-                    Text("Removes every item in the history.")
+                    Text("Removes every entry except pinned ones.")
                 }
             }
         }
