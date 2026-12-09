@@ -134,8 +134,10 @@ enum OnboardingSetupPages {
             }
             .buttonStyle(.plain)
             .accessibilityRepresentation {
+                // Swift 6.3 crashes in IRGen when Binding(get:set:) takes a bound method reference directly.
                 DisclosureGroup(
-                    "Items to import", isExpanded: Binding(get: { showsItems }, set: setItemsExpanded)
+                    "Items to import",
+                    isExpanded: Binding(get: { showsItems }, set: { setItemsExpanded($0) })
                 ) {
                     EmptyView()
                 }

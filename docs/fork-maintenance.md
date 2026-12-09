@@ -97,8 +97,10 @@ CI 只覆盖自动检查。合并后按需从 `main` 重新构建安装，原生
 
 CI runner 使用它上面最新的 Xcode（2026-10 为 Xcode 26.6 / Swift 6.3），比本机的 Xcode 27 旧；
 上游 release 自 `37e6043f` 起在自有的 `xcode-27` runner 上构建，fork 用不了。本机能编过、CI 编不过时，
-按旧编译器的限制改写代码，不要在 CI 里换版本绕过。已有一处：`HyperKeyEngine` 补了显式 `init`，
-因为 Swift 6.3 遇到带默认值的 `private` 存储属性会把逐成员初始化器变成 private；上游删掉这些属性或
+按旧编译器的限制改写代码，不要在 CI 里换版本绕过。已有两类适配：`HyperKeyEngine` 补了显式 `init`，
+因为 Swift 6.3 遇到带默认值的 `private` 存储属性会把逐成员初始化器变成 private；
+`OnboardingSetupPages` 与 `CalendarSettingsView` 里传给 `Binding(get:set:)` 的方法引用改用闭包包装，
+绕过 Swift 6.3 IRGen 生成 `@isolated(any)` reabstraction thunk 时的编译器崩溃。上游改动相关写法或
 GitHub runner 换上 Xcode 27 后可去掉。
 `ci.yml` 通过 Tinycast scheme 运行 Swift Testing，并保留失败时的测试日志和 `.xcresult`。
 Vision 小字 OCR、离屏字形和视频编码依赖主机，分析失败时对照本机结果。
@@ -308,6 +310,16 @@ Dev 不通过应用内更新器更新，继续使用本分支的新代码需要�
 面向更多人的正式分发还需要 Developer ID 签名与公证、独立的应用名和 bundle ID，目前不做；现有机制见 [updates](features/updates.md) 与 [release](release.md)。
 
 ## 最近一次源码同步
+
+| 项目 | 2026-12-09 记录 |
+| --- | --- |
+| 上游基线 | `fc3eb71a`（上一轮 `d24fbaf0`） |
+| 同步方式 | [PR #13](https://github.com/dnw3/tinycast/pull/13) 的 5 个上游提交本地无冲突合并，并补充 CI（Xcode 26.6 / Swift 6.3）编译崩溃修复后推送 `main` |
+| 上游改动 | 紧凑模式下按一次 Escape 即清空搜索并收起到紧凑栏（#2048）；剪贴板「清空历史」/「删除全部条目」文案明确提示保留已置顶条目（8 种语言，#2075）；官网与 iCloud Sync 文档改版 |
+| Fork 适配 | 无代码冲突；为兼容 CI 的 Xcode 26.6 / Swift 6.3，将 `OnboardingSetupPages` 与 `CalendarSettingsView` 中传给 `Binding(get:set:)` 的方法引用改为闭包包装，绕过 `@isolated(any)` reabstraction thunk 的 IRGen 崩溃 |
+| 自动检查 | Xcode 27.2 Debug / Release 构建均 0 Swift 警告，lint、本地化、Model 纯度和 XcodeGen 一致性通过；`TinycastTests` 全量通过（2,948 项通过、1 项可选跳过、0 失败，共 18,853 次参数化运行） |
+
+### 2026-12-05 同步记录
 
 | 项目 | 2026-12-05 记录 |
 | --- | --- |
