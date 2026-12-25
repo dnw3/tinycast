@@ -46,6 +46,9 @@ Now local builds (Xcode, VS Code F5, `xcodebuild`) sign with it, and you grant A
 
 Releases read seven secrets from the repo's `release` environment (**Settings → Environments**). The
 environment deploys from `main` only, so a workflow pushed to any other branch can never read them.
+Enabling [automatic fallback](release.md#automatic-macos-fallback) lets Groundbox run the same
+signing and notarization steps on a retry. Keep the secrets in this environment. The manual
+runner check builds without them.
 
 | Secret                              | Holds                                                                                           |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -124,12 +127,11 @@ must stay without it — hardened runtime turns on library validation, and Xcode
 the loader to match. The flag is not part of the designated requirement, so turning it on costs no
 Accessibility grant. Each entitlement in `Tinycast/Tinycast.entitlements` earns its place:
 
-| Entitlement                                         | Without it                                                                                                                                                               |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `com.apple.security.cs.allow-jit`                   | JavaScriptCore cannot JIT, and every extension command runs on the interpreter                                                                                           |
-| `com.apple.security.automation.apple-events`        | Every Apple event is refused with `-1743` and no prompt; Get Info, the Finder selection an extension reads, and the System Events–driven system actions all die silently |
-| `com.apple.security.device.camera`                  | The camera prompt never appears and access resolves as denied                                                                                                            |
-| `com.apple.security.personal-information.calendars` | `requestFullAccessToEvents()` returns `false` in milliseconds with no dialog, and Tinycast never appears under System Settings › Calendars                               |
+| Entitlement                                         | Without it                                                                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `com.apple.security.automation.apple-events`        | Every Apple event is refused with `-1743` and no prompt; Get Info and the System Events–driven system actions all die silently             |
+| `com.apple.security.device.camera`                  | The camera prompt never appears and access resolves as denied                                                                              |
+| `com.apple.security.personal-information.calendars` | `requestFullAccessToEvents()` returns `false` in milliseconds with no dialog, and Tinycast never appears under System Settings › Calendars |
 
 **A usage string is not enough under the hardened runtime.** `tccd` checks the matching entitlement
 _before_ it prompts, and without it logs "requires entitlement … but it is missing" and denies on the
@@ -144,14 +146,14 @@ is there so a future feature that adds the usage string but forgets the entitlem
 instead of shipping a prompt that can never appear.
 
 Nothing else is needed: the only `dlopen` is Apple's own IOBluetooth, so library validation is left
-on, and `node`, `ray` and shell commands are separate processes it never reaches. Bluetooth has no
+on, and shell commands are separate processes it never reaches. Bluetooth has no
 hardened-runtime entitlement.
 
-`./Scripts/verify-signature.sh <path-to-.app>` asserts all of this — the runtime flag and a
-timestamped Developer ID signature on the app *and* every helper, the proxy's `TinycastProxyHelper`
+`./Scripts/verify-signature.sh <path-to-.app>` asserts all of this: the runtime flag and a
+timestamped Developer ID signature on the app _and_ every helper, the proxy's `TinycastProxyHelper`
 and `mihomo` each under the identifier root checks it by, an intact nested seal, no
-`get-task-allow`, and an entitlement for every usage string `Info.plist` declares. Both release jobs
-run it before submitting: a nested binary missing the runtime flag is the most common notarization
+`get-task-allow`, and an entitlement for every usage string `Info.plist` declares. The release job
+runs it before submission. A nested binary missing the runtime flag is the most common notarization
 rejection, and a usage string missing its entitlement ships a permission that can never be granted.
 With `SELF_SIGNED=<identity>` it requires that identity instead of a Developer ID; the fork's
 `release-fork.sh` checks its self-signed builds that way. The verifier also requires those builds to
@@ -180,7 +182,7 @@ requirement.
 ## Developer ID stays in CI
 
 **The Developer ID identity stays a CI-only fact.** It is named in the release workflow's
-`SIGNING_IDENTITY` and nowhere else: `project.yml` keeps signing with `Tinycast Self-Signed`, so a
+`SIGNING_IDENTITY` and nowhere else: `Tinycast.xcodeproj` keeps signing with `Tinycast Self-Signed`, so a
 contributor builds with the one they created in §1: same name, their own key, never shared.
 
 macOS keys a TCC grant to the app's designated requirement, so a certificate renewal keeps

@@ -127,6 +127,7 @@ final class TranslationPanel: NSPanel {
         title = String(localized: "Translation")
         isFloatingPanel = true
         hidesOnDeactivate = false
+        allowsToolTipsWhenApplicationIsInactive = true
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         isMovableByWindowBackground = false

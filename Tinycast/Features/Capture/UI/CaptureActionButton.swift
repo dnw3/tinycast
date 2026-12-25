@@ -25,7 +25,7 @@ struct CaptureActionButton: View {
                         perform()
                     }
                     .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-                    .accessibilityLabel(Text(LocalizedStringKey(action.title))).tooltip(help)
+                    .accessibilityLabel(Text(LocalizedStringKey(action.title))).help(help)
                 }
             } else if inMenu {
                 Button(action: perform) {

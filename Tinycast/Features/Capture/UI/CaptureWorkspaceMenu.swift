@@ -37,7 +37,7 @@ struct CaptureWorkspaceMenu: View {
         .menuStyle(CaptureToolbarMenuStyle()).fixedSize().accessibilityLabel(
             String(localized: "Capture Area and Mode")
         )
-        .tooltip(String(localized: "Capture Area and Mode"))
+        .help(String(localized: "Capture Area and Mode"))
     }
 
     private func scopeButton(_ title: String, scope: CaptureRequest.Scope) -> some View {

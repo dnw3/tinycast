@@ -3,7 +3,6 @@ import Foundation
 /// What the app is in the middle of. Every flag is injected, so the decision stays pure.
 struct UpdateActivity: Sendable {
     var isExpandingSnippet = false
-    var isRunningExtension = false
     var isUninstalling = false
     var isCleaning = false
     var isRecordingHotKey = false
@@ -15,7 +14,6 @@ struct UpdateActivity: Sendable {
 enum UpdateReadiness {
     enum Blocker: Equatable, Sendable {
         case expandingSnippet
-        case runningExtension
         case uninstalling
         case cleaning
         case recordingHotKey
@@ -26,7 +24,6 @@ enum UpdateReadiness {
     /// Ordered by consequence: an interrupted install loses work, an open panel does not.
     static func evaluate(_ activity: UpdateActivity) -> Blocker? {
         if activity.isExpandingSnippet { return .expandingSnippet }
-        if activity.isRunningExtension { return .runningExtension }
         if activity.isUninstalling { return .uninstalling }
         if activity.isCleaning { return .cleaning }
         if activity.isRecordingHotKey { return .recordingHotKey }

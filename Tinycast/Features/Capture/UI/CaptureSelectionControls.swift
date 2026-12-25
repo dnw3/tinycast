@@ -33,7 +33,7 @@ struct CaptureSelectionControls: View {
                 .menuStyle(CaptureToolbarMenuStyle()).fixedSize().accessibilityLabel(
                     String(localized: "Display")
                 )
-                .tooltip(String(localized: "Choose Display"))
+                .help(String(localized: "Choose Display"))
             }
             CapturePickerMenu(
                 title: String(localized: "Ratio"), symbol: "aspectratio",
@@ -81,7 +81,7 @@ struct CaptureSelectionControls: View {
             .menuStyle(CaptureToolbarMenuStyle()).fixedSize().accessibilityLabel(
                 String(localized: "Capture After Delay")
             )
-            .tooltip(String(localized: "Capture After Delay · take a new image using this selection"))
+            .help(String(localized: "Capture After Delay · take a new image using this selection"))
         }
         .disabled(workspace.busy || coordinator.editor?.busy == true || workspace.choosingWindow)
         .onAppear { syncSize() }

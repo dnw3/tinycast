@@ -63,7 +63,7 @@ struct TranslationView: View {
             menuButton(.engine, title: state.engine.title)
                 .accessibilityLabel(String(localized: "Translation engine"))
                 .accessibilityValue(state.engine.title)
-                .tooltip(String(localized: "Choose Apple or AI translation"), edge: .bottom)
+                .help(String(localized: "Choose Apple or AI translation"))
             HStack(spacing: metrics.spacing.xxs) {
                 barAction(
                     state.isPinned ? "pin.fill" : "pin",
@@ -101,7 +101,7 @@ struct TranslationView: View {
         }
         .focusable(false)
         .accessibilityLabel(label)
-        .tooltip(help, edge: .bottom)
+        .help(help)
     }
 
     /// `HeaderMenuButton` speaks through `.help`, which a non-activating panel never shows.

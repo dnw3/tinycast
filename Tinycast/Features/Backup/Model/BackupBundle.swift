@@ -52,22 +52,6 @@ struct BackupBundle: Sendable {
         try write(try Self.encoder.encode(manifest), to: manifestURL)
     }
 
-    func encode<Value: Encodable>(_ value: Value, to url: URL) throws {
-        try write(try Self.encoder.encode(value), to: url)
-    }
-
-    /// Returns the name actually used; a duplicate or unsafe title is disambiguated, never dropped.
-    @discardableResult
-    func writeDocument(
-        title: String, extension ext: String, contents: String, in directory: URL
-    )
-        throws -> String
-    {
-        let name = uniqueName(base: Self.sanitized(title), extension: ext, in: directory)
-        try write(Data(contents.utf8), to: directory.appendingPathComponent(name))
-        return name
-    }
-
     // MARK: - Clipboard, a line at a time
 
     /// One clip per line; a newline inside a clip is escaped, so `\n` only ever separates.
@@ -132,15 +116,41 @@ struct BackupBundle: Sendable {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    func documents(in directory: URL, extension ext: String) -> [(name: String, contents: String)] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        return names.sorted().compactMap { name in
-            guard Self.isSafeName(name), (name as NSString).pathExtension == ext,
-                let contents = try? String(
-                    contentsOf: directory.appendingPathComponent(name), encoding: .utf8)
-            else { return nil }
-            return (name, contents)
+    static func markdownFiles(
+        in directory: URL, allowMissing: Bool = false
+    ) throws -> [(name: String, url: URL)] {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .isHiddenKey]
+        let entries: [URL]
+        do {
+            entries = try FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
+        } catch CocoaError.fileReadNoSuchFile where allowMissing {
+            return []
         }
+        return try entries.compactMap { entry -> (String, URL)? in
+            guard entry.pathExtension.caseInsensitiveCompare("md") == .orderedSame else { return nil }
+            let values = try entry.resourceValues(forKeys: keys)
+            guard values.isHidden != true else { return nil }
+            if values.isSymbolicLink == true {
+                let target = entry.resolvingSymlinksInPath()
+                guard try target.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+                else { return nil }
+                return (entry.lastPathComponent, target)
+            }
+            guard values.isRegularFile == true else { return nil }
+            return (entry.lastPathComponent, entry)
+        }
+    }
+
+    func documents(in directory: URL) -> [(name: String, contents: String)] {
+        guard let files = try? Self.markdownFiles(in: directory) else { return [] }
+        var documents: [(name: String, contents: String)] = []
+        for file in files.sorted(by: { $0.name < $1.name }) {
+            if Task.isCancelled { return [] }
+            guard let contents = try? String(contentsOf: file.url, encoding: .utf8) else { continue }
+            documents.append((file.name, contents))
+        }
+        return documents
     }
 
     func decodeLearning<Value: Decodable>(_ part: LearningPart, as type: Value.Type) -> Value? {
@@ -166,31 +176,12 @@ struct BackupBundle: Sendable {
 
     // MARK: - Names
 
-    /// A note or snippet title becomes a filename here, so path separators cannot survive it.
-    static func sanitized(_ title: String) -> String {
-        let cleaned = title.components(separatedBy: Self.forbidden).joined(separator: "-")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        // Leading dots hide the file and spell `..`; an empty result still needs a name.
-        let trimmed = String(cleaned.drop { $0 == "." }.prefix(120))
-        return trimmed.isEmpty ? "Untitled" : trimmed
-    }
-
     static func isSafeName(_ name: String) -> Bool {
         !name.isEmpty && name != "." && name != ".."
             && name.rangeOfCharacter(from: Self.forbidden) == nil
     }
 
     private static let forbidden = CharacterSet(charactersIn: "/:\\\0")
-
-    private func uniqueName(base: String, extension ext: String, in directory: URL) -> String {
-        var candidate = "\(base).\(ext)"
-        var suffix = 1
-        while FileManager.default.fileExists(atPath: directory.appendingPathComponent(candidate).path) {
-            suffix += 1
-            candidate = "\(base) \(suffix).\(ext)"
-        }
-        return candidate
-    }
 
     private func create(_ url: URL) throws {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)

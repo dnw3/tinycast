@@ -20,6 +20,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case customCommands
     /// One meeting's read-only page, pushed from that meeting's own actions.
     case meetingDetails
+    case flightDetails
     case uninstall
     case cleanup
     /// One cleanup group's items, pushed from its row on the cleanup screen.
@@ -31,6 +32,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case snippets
     case snippetEditor
     case dictionary
+    /// A running extension's view command.
     case extensionCommand
     /// Picking a strategy for the new rule that pushed it.
     case proxyStrategies
@@ -64,6 +66,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .eventEditor: return "calendar.badge.plus"
         case .customCommandEditor, .customCommands: return CustomCommand.sfSymbol
         case .meetingDetails: return "calendar"
+        case .flightDetails: return LauncherWidget.flightTracker.symbol
         case .uninstall: return "trash"
         case .cleanup, .cleanupGroup: return "externaldrive.badge.minus"
         case .diskUsage: return "chart.bar.doc.horizontal"
@@ -96,6 +99,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .customCommandEditor: return String(localized: "Command editor")
         case .customCommands: return String(localized: "Search custom commands…")
         case .meetingDetails: return String(localized: "Meeting details")
+        case .flightDetails: return LauncherWidget.flightTracker.title
         case .uninstall: return String(localized: "Filter files and folders by name…")
         case .cleanup: return String(localized: "Filter cleanup items…")
         case .cleanupGroup: return String(localized: "Filter items…")
@@ -105,7 +109,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .snippets: return String(localized: "Search snippets…")
         case .snippetEditor: return String(localized: "Snippet editor")
         case .dictionary: return String(localized: "Look up a word…")
-        // Replaced by the command's own `searchBarPlaceholder` whenever it declares one.
+        // The tree's own placeholder replaces this once it renders.
         case .extensionCommand: return String(localized: "Search…")
         case .proxyStrategies: return String(localized: "Search strategies…")
         case .proxyNodes: return String(localized: "Search nodes…")

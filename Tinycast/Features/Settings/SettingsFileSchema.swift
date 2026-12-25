@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// Where each settings.json key lives; exhaustive, so a new key fails to build until it is bound.
@@ -47,6 +48,9 @@ enum SettingsFileSchema {
         case .iconStyle: return bind(settings, \.iconStyle)
         case .interfaceSize: return bind(settings, \.interfaceSize)
         case .compactMode: return bind(settings, \.compactMode)
+        case .showWidgetsInCompactMode: return bind(settings, \.showWidgetsInCompactMode)
+        case .widgetLayout: return bind(settings, \.widgetLayout)
+        case .widgetFlight: return bind(settings, \.widgetFlight)
         case .compactBarCommands:
             return bind(settings, \.compactBarCommands) {
                 CommandID.validCompactBarCommands($0) ? $0 : nil
@@ -167,6 +171,7 @@ enum SettingsFileSchema {
         case .clipboardDefaultAction: return bind(settings, \.clipboardDefaultAction)
         case .clipboardDisabledApps: return bind(settings, \.clipboardDisabledApps)
         case .clipboardCommands: return launcher.commandsBinding(for: key, owner: .clipboard)
+        case .emojiEnabled: return bind(settings, \.emojiEnabled)
         case .emojiSkinTone: return bind(settings, \.emojiSkinTone)
         case .emojiGridColumns: return bind(settings, \.emojiGridColumns)
         case .emojiCommands: return launcher.commandsBinding(for: key, owner: .emoji)
@@ -183,7 +188,6 @@ enum SettingsFileSchema {
         case .calendarMenuBarHidesWhenEmpty: return bind(settings, \.calendarMenuBarHidesWhenEmpty)
         case .hideCurrentEvent: return bind(settings, \.hideCurrentEvent)
         case .calendarCommands: return launcher.commandsBinding(for: key, owner: .calendar)
-        case .extensionsShowInLauncher: return bind(settings, \.extensionsShowInLauncher)
         }
     }
 

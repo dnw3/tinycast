@@ -172,7 +172,7 @@ private struct CleanupRowView: View {
                 .contentShape(Rectangle())
                 // Only the checkbox toggles; the rest of the row selects.
                 .onTapGesture { if content.isCheckbox, !content.isLocked { onToggle() } }
-                .tooltip(content.tooltip)
+                .help(content.tooltip ?? "")
             Text(content.title)
                 .font(metrics.typography.rowTitle)
                 .lineLimit(1)

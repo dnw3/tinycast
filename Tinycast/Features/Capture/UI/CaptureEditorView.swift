@@ -67,7 +67,7 @@ struct CaptureEditorView: View {
                     CaptureToolbarGlyph(symbol: "ellipsis")
                 }
                 .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-                .accessibilityLabel(String(localized: "More Actions")).tooltip(String(localized: "More Actions"))
+                .accessibilityLabel(String(localized: "More Actions")).help(String(localized: "More Actions"))
                 .disabled(state.busy)
             }
             // Level with the traffic lights, in the band the window keeps for them.

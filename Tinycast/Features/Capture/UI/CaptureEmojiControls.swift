@@ -25,7 +25,7 @@ struct CaptureEmojiControls: View {
                                 .background(state.emoji == glyph ? Theme.Colors.selection : .clear,
                                     in: RoundedRectangle(cornerRadius: metrics.radius.barControl, style: .continuous))
                         }.buttonStyle(.borderless).focusable(false).accessibilityLabel(entry.displayName)
-                            .tooltip(entry.displayName)
+                            .help(entry.displayName)
                     }
                 }
             }.scrollIndicators(.hidden)

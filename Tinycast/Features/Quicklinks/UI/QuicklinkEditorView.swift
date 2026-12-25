@@ -78,7 +78,7 @@ struct QuicklinkEditorView: View {
                         - metrics.spacing.md * 2 - metrics.spacing.xs
                         - metrics.typography.textNSFont(.body).boundingRectForFont.height,
                     label: String(localized: "Quicklink link"), allowsLineBreaks: false,
-                    moveFocus: editor.advanceFocus
+                    allowsSmartQuotes: false, moveFocus: editor.advanceFocus
                 )
                 HStack {
                     Spacer()
@@ -94,23 +94,32 @@ struct QuicklinkEditorView: View {
         }
     }
 
-    @ViewBuilder
     private var destinationPreview: some View {
         let value = editor.link.trimmingCharacters(in: .whitespacesAndNewlines)
-        Group {
+        let hint = Text("Resolved when you open it — placeholders are filled in first.")
+        let warning = Text("This doesn't look like a URL, file path, or deeplink.")
+            .foregroundStyle(.orange)
+
+        return ZStack {
+            hint
+            warning
+        }
+        .hidden()
+        .frame(maxWidth: .infinity, minHeight: metrics.size.menuIcon)
+        .overlay(alignment: .leading) {
             if value.isEmpty {
                 EmptyView()
             } else if QuicklinkDestination.containsPlaceholder(value) {
-                Text("Resolved when you open it — placeholders are filled in first.")
+                hint
             } else if let destination = QuicklinkDestination.detect(value) {
                 Label {
                     Text(destination.displayText).lineLimit(1).truncationMode(.middle)
                 } icon: {
-                    SymbolImage(name: destination.defaultSymbol, size: metrics.size.menuIcon)
+                    SymbolImage(
+                        name: destination.defaultSymbol, size: metrics.size.menuIcon, fitsBounds: true)
                 }
             } else {
-                Text("This doesn't look like a URL, file path, or deeplink.")
-                    .foregroundStyle(.orange)
+                warning
             }
         }
         .font(metrics.typography.rowTrailing)
@@ -168,7 +177,14 @@ struct QuicklinkEditorView: View {
         "envelope", "message", "calendar", "clock", "checklist", "chart.bar", "hammer", "wrench",
         "ladybug", "terminal", "chevron.left.forwardslash.chevron.right", "cloud", "server.rack",
         "lock", "person.2", "building.2", "graduationcap", "book", "music.note", "play.rectangle",
-        "photo", "paintbrush", "creditcard", "map"
+        "photo", "paintbrush", "creditcard", "map",
+        "newspaper.fill", "note.text", "tablecells.fill", "square.grid.2x2.fill",
+        "archivebox.fill", "arrow.down.to.line", "externaldrive.fill", "key.fill",
+        "briefcase.fill", "person.circle.fill", "phone.fill", "paperplane.fill",
+        "bell.fill", "sparkles", "arrow.branch", "gearshape.fill",
+        "building.columns.fill", "banknote.fill", "tag.fill", "shippingbox.fill",
+        "gift.fill", "ticket.fill", "house.fill", "car.fill", "airplane", "fork.knife",
+        "heart.fill", "headphones", "film.fill", "camera.fill", "gamecontroller.fill", "flag.fill"
     ]
 
     private var iconMenu: some View {
@@ -195,7 +211,7 @@ struct QuicklinkEditorView: View {
         } action: {
             iconMenuFrame = $0
         }
-        .tooltip(String(localized: "Choose an icon"), alignment: .trailing, dismissOnPress: true)
+        .help("Choose an icon")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Quicklink icon")
         .accessibilityAddTraits(.isButton)

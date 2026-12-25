@@ -40,10 +40,9 @@ struct TranslationResultView: View {
                     state.isCopied
                         ? String(localized: "Translation copied") : String(localized: "Copy translation")
                 )
-                .tooltip(
+                .help(
                     state.isCopied
-                        ? String(localized: "Translation copied") : String(localized: "Copy  ⇧⌘C"),
-                    alignment: .trailing)
+                        ? String(localized: "Translation copied") : String(localized: "Copy  ⇧⌘C"))
                 BarButton(
                     isSelected: coordinator.openMenu == .actions, isCompact: true,
                     action: { coordinator.toggleMenu(.actions) }
@@ -56,7 +55,7 @@ struct TranslationResultView: View {
                     coordinator.menuAnchors[.actions] = $0
                 }
                 .accessibilityLabel(String(localized: "Translation actions"))
-                .tooltip(String(localized: "More Actions"), alignment: .trailing)
+                .help(String(localized: "More Actions"))
             }
         }
     }

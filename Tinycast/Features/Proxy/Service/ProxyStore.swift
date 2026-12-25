@@ -76,16 +76,16 @@ final class ProxyStore {
     }
 
     func subscriptionURL(for source: UUID) -> String? {
-        try? secrets.secret(for: source)
+        try? secrets.secret(for: source.uuidString)
     }
 
     func setSubscriptionURL(_ url: String, for source: UUID) throws {
-        try secrets.setSecret(url, for: source)
+        try secrets.setSecret(url, for: source.uuidString)
         linkKnown[source] = true
     }
 
     func removeSubscriptionURL(for source: UUID) throws {
-        try secrets.removeSecret(for: source)
+        try secrets.removeSecret(for: source.uuidString)
         linkKnown[source] = false
     }
 

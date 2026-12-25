@@ -30,6 +30,7 @@ final class CapturePinController: Identifiable {
         panel.level = .floating
         panel.title = String(localized: "Pinned Screenshot")
         panel.isFloatingPanel = true
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -116,7 +117,7 @@ final class CapturePinController: Identifiable {
                                 CaptureToolbarGlyph(symbol: "ellipsis")
                             }
                             .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-                            .accessibilityLabel(Text("More Actions")).tooltip(String(localized: "More Actions"))
+                            .accessibilityLabel(Text("More Actions")).help(String(localized: "More Actions"))
                             CaptureIconButton(title: String(localized: "Close Pin"), symbol: "xmark") {
                                 coordinator.closePin(pin)
                             }
@@ -134,7 +135,7 @@ final class CapturePinController: Identifiable {
                         .buttonStyle(.plain)
                         .frame(minWidth: metrics.scaled(Theme.Size.captureTool),
                             minHeight: metrics.scaled(Theme.Size.captureTool))
-                        .tooltip(String(localized: "Reset Zoom"))
+                        .help(String(localized: "Reset Zoom"))
                         .accessibilityLabel(Text("Reset Zoom"))
                         .captureBar(metrics)
                         .padding(metrics.spacing.xxs)

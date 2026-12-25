@@ -37,7 +37,7 @@ struct CaptureAnnotationTools: View {
                 glyph("ellipsis")
             }
             .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-            .accessibilityLabel(String(localized: "All Tools")).tooltip(String(localized: "All Tools"))
+            .accessibilityLabel(String(localized: "All Tools")).help(String(localized: "All Tools"))
             CaptureIconButton(
                 title: String(localized: "Undo"), symbol: "arrow.uturn.backward", shortcut: "⌘Z"
             ) {
@@ -96,7 +96,7 @@ struct CaptureAnnotationTools: View {
                 glyph(item.symbol)
             }
             .menuStyle(CaptureToolbarMenuStyle(selected: selected(item))).fixedSize()
-            .accessibilityLabel(Text(LocalizedStringKey(item.title))).tooltip(
+            .accessibilityLabel(Text(LocalizedStringKey(item.title))).help(
                 String(localized: "Censor · Solid, Pixelate, Blur, Erase, Text Only"))
         } else if item == .suggestCovers {
             Menu {
@@ -109,7 +109,7 @@ struct CaptureAnnotationTools: View {
             .menuStyle(CaptureToolbarMenuStyle()).fixedSize().accessibilityLabel(
                 Text(LocalizedStringKey(item.title))
             )
-            .tooltip(Bundle.main.localizedString(forKey: item.title, value: nil, table: nil))
+            .help(Bundle.main.localizedString(forKey: item.title, value: nil, table: nil))
         } else {
             CaptureIconButton(
                 title: item.title, symbol: item.symbol, shortcut: shortcut(item),

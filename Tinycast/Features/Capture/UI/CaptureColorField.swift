@@ -27,7 +27,7 @@ struct CaptureHexField: View {
         TextField(title, text: $text)
             .frame(width: metrics.scaled(Theme.Size.capturePropertyField * 2))
             .captureField(metrics)
-            .accessibilityLabel(title).tooltip(title)
+            .accessibilityLabel(title).help(title)
             .onAppear { text = color?.hex ?? "" }
             .onChange(of: color) { _, next in text = next?.hex ?? "" }
             .onSubmit {

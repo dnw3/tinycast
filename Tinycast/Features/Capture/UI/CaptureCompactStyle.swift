@@ -153,7 +153,7 @@ struct CaptureCompactStyle: View {
             CaptureToolbarGlyph(symbol: "paintpalette")
         }
         .menuStyle(CaptureToolbarMenuStyle()).fixedSize().accessibilityLabel(String(localized: "Style"))
-        .tooltip(String(localized: "Style"))
+        .help(String(localized: "Style"))
         .disabled(state.busy)
     }
 

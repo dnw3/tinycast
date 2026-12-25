@@ -127,20 +127,22 @@ final class CaptureSettingsStore {
             throw CaptureUploadError.credential
         }
         guard !credential.secret.isEmpty else { throw CaptureUploadError.credential }
-        try KeychainSecretStore.captureUploads.setSecret(secret, for: destination.id)
+        try KeychainSecretStore.captureUploads.setSecret(secret, for: destination.id.uuidString)
         defaults.set(data, forKey: AppSettingsKey.captureUploadDestination.rawValue)
         uploadDestination = destination
     }
 
     func uploadCredential(for destination: CaptureUploadDestination) throws -> CaptureUploadCredential {
-        guard let secret = try KeychainSecretStore.captureUploads.secret(for: destination.id),
+        guard let secret = try KeychainSecretStore.captureUploads.secret(for: destination.id.uuidString),
             let credential = try? JSONDecoder().decode(CaptureUploadCredential.self, from: Data(secret.utf8))
         else { throw CaptureUploadError.credential }
         return credential
     }
 
     func removeUpload() throws {
-        if let uploadDestination { try KeychainSecretStore.captureUploads.removeSecret(for: uploadDestination.id) }
+        if let uploadDestination {
+            try KeychainSecretStore.captureUploads.removeSecret(for: uploadDestination.id.uuidString)
+        }
         defaults.removeObject(forKey: AppSettingsKey.captureUploadDestination.rawValue)
         uploadDestination = nil
     }

@@ -26,6 +26,7 @@ final class CaptureCompletionController {
         panel.title = String(localized: "Capture Complete")
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -94,7 +95,7 @@ final class CaptureCompletionController {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Reopen capture, \(entry.title), \(entry.displaySubtitle)"))
-            .tooltip(String(localized: "Click to reopen · Drag to copy the final file"))
+            .help(String(localized: "Click to reopen · Drag to copy the final file"))
             .onDrag { CaptureFileProvider.make(entry, repository: coordinator.repository) }
             .overlay(alignment: .topTrailing) {
                 CaptureIconButton(

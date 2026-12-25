@@ -72,7 +72,7 @@ struct CaptureRecordingPreparation: View {
                 CaptureToolbarGlyph(symbol: "slider.horizontal.3")
             }
             .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-            .tooltip(String(localized: "Recording Options")).accessibilityLabel(
+            .help(String(localized: "Recording Options")).accessibilityLabel(
                 String(localized: "Recording Options"))
             CaptureIconButton(
                 title: String(localized: "Start Recording"), symbol: "record.circle.fill", shortcut: "↵",

@@ -20,7 +20,7 @@ struct CaptureIconButton: View {
         }
         .buttonStyle(CaptureToolbarButtonStyle(selected: selected))
         .focusable(false)
-        .tooltip(help)
+        .help(help)
         .accessibilityLabel(Bundle.main.localizedString(forKey: title, value: nil, table: nil))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -45,7 +45,7 @@ struct CaptureValueMenu<Content: View>: View {
             .font(metrics.typography.bar)
         }
         .menuStyle(CaptureToolbarMenuStyle(fitsContent: true)).fixedSize()
-        .tooltip(title).accessibilityLabel(title).accessibilityValue(value)
+        .help(title).accessibilityLabel(title).accessibilityValue(value)
     }
 }
 
@@ -153,12 +153,12 @@ struct CaptureToolProperties: View {
                                 state.changeText(.size(state.fontSize))
                             }.accessibilityLabel(String(localized: "Font Size"))
                         Text("pt")
-                    }.fixedSize().tooltip(String(localized: "Font Size"))
+                    }.fixedSize().help(String(localized: "Font Size"))
                     Menu { CaptureTextStyleControls(state: state) } label: {
                         CaptureToolbarGlyph(symbol: "bold.italic.underline")
                     }
                     .menuStyle(CaptureToolbarMenuStyle()).fixedSize().focusable(false)
-                    .tooltip(String(localized: "Text Style")).accessibilityLabel(String(localized: "Text Style"))
+                    .help(String(localized: "Text Style")).accessibilityLabel(String(localized: "Text Style"))
                 } else {
                     CapturePickerMenu(
                         title: String(localized: "Stroke"), symbol: "lineweight",
@@ -228,7 +228,7 @@ struct CaptureToolProperties: View {
                             state.updateSelectedStyle()
                         }.accessibilityLabel(String(localized: "Rotation in Degrees"))
                     Text("°")
-                }.fixedSize().tooltip(String(localized: "Rotation"))
+                }.fixedSize().help(String(localized: "Rotation"))
             }
             .disabled(state.busy)
         }
@@ -260,7 +260,7 @@ struct CaptureOutputTools: View {
                 CaptureToolbarGlyph(symbol: "ellipsis")
             }
             .menuStyle(CaptureToolbarMenuStyle()).accessibilityLabel(String(localized: "More Actions"))
-            .tooltip(String(localized: "More Actions"))
+            .help(String(localized: "More Actions"))
         }
         if inline {
             CaptureIconButton(

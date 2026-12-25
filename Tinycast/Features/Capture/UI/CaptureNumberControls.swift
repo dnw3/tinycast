@@ -21,7 +21,7 @@ struct CaptureNumberControls: View {
                 .frame(width: metrics.scaled(Theme.Size.capturePropertyField))
                 .captureField(metrics)
                 .onSubmit { state.nextNumber = min(3999, max(1, state.nextNumber)) }
-                .accessibilityLabel(String(localized: "Next Number")).tooltip(
+                .accessibilityLabel(String(localized: "Next Number")).help(
                     String(localized: "Start or continue numbering from this value · 1–3999"))
         }.fixedSize()
         CaptureIconButton(

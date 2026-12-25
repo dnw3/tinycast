@@ -22,8 +22,7 @@ nonisolated enum TextRecognitionWorker {
     /// Blocking pipe reads stay off the cooperative pool.
     private static let queue = DispatchQueue(
         label: "com.tinycast.text-recognition", qos: .background, attributes: .concurrent)
-    static let executable = Bundle.main.bundleURL.appendingPathComponent(
-        "Contents/Helpers/TextRecognitionHelper")
+    static let executable = HelperExecutable.clipboard
 
     static func extract(
         at url: URL, isPDF: Bool,

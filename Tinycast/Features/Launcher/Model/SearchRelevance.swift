@@ -30,7 +30,7 @@ enum FuzzyMatch {
         var isEmpty: Bool { text.isEmpty }
 
         init(_ raw: String) {
-            text = FuzzyMatch.normalized(raw)
+            text = SearchNormalization.fold(raw)
             characters = Array(text)
         }
     }
@@ -41,7 +41,7 @@ enum FuzzyMatch {
         fileprivate let length: Int
 
         init(_ raw: String) {
-            text = FuzzyMatch.normalized(raw)
+            text = SearchNormalization.fold(raw)
             length = text.count
         }
     }
@@ -86,11 +86,6 @@ enum FuzzyMatch {
             candidateLength: length, spread: spread)
     }
 
-    /// Score-only form, for callers that rank one field and don't band by match strength.
-    static func score(query: String, candidate: String) -> Int? {
-        match(query: query, candidate: candidate).map(rawScore)
-    }
-
     /// The folded form, for a caller sweeping many candidates against one query.
     static func score(_ query: Query, candidate: String) -> Int? {
         match(query, candidate: candidate).map(rawScore)
@@ -110,22 +105,6 @@ enum FuzzyMatch {
         case .subsequence: match.spread
         }
     }
-
-    /// The one fold every search shares: matching, learned-ranking keys and dedup all call it.
-    static func normalized(_ value: String) -> String {
-        guard value.unicodeScalars.contains(where: { $0.value >= 0xAD }) else {
-            return value.lowercased()
-        }
-        // Composed first, so a Korean or Vietnamese IME's decomposed input folds like typed text.
-        let composed = value.precomposedStringWithCanonicalMapping
-        let scalars = composed.unicodeScalars.filter { $0.properties.generalCategory != .format }
-        return String(String.UnicodeScalarView(scalars)).folding(options: folding, locale: nil)
-    }
-
-    /// Locale-independent: a Turkish fold maps "I" to "ı" and orphans every stored key.
-    static let folding: String.CompareOptions = [
-        .caseInsensitive, .diacriticInsensitive, .widthInsensitive
-    ]
 
     private static func isWordStart(_ s: String, _ index: String.Index) -> Bool {
         if index == s.startIndex { return true }
@@ -197,12 +176,10 @@ struct SearchAlias: Sendable, Hashable {
 
 /// Never flatten these into one string — which alias matched is half of what picks the cell.
 struct SearchFields: Sendable, Hashable, ExpressibleByArrayLiteral {
-    var aliases: [SearchAlias]
+    let aliases: [SearchAlias]
 
     init(_ aliases: [SearchAlias] = []) { self.aliases = aliases }
     init(arrayLiteral elements: SearchAlias...) { aliases = elements }
-
-    mutating func append(_ alias: SearchAlias) { aliases.append(alias) }
 }
 
 /// How well a query fits a menu item or a window: the strongest field's cell, ordered by shape.
@@ -239,11 +216,6 @@ enum SearchRelevance {
     }
 
     /// Base relevance from the strongest matching alias, or nil when none matches.
-    static func quality(query: String, fields: SearchFields) -> Int? {
-        quality(FuzzyMatch.Query(query), fields: fields)
-    }
-
-    /// The folded form: an index folds one query once, not once per entry.
     static func quality(_ query: FuzzyMatch.Query, fields: SearchFields) -> Int? {
         // Every entry is equally relevant to an empty query, so no alias claims a cell.
         guard !query.isEmpty else { return 0 }

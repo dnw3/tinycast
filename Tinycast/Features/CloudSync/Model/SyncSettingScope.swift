@@ -22,14 +22,15 @@ enum SyncSettingScope {
             .quicklinksEnabled, .appleShortcutsEnabled, .aiEnabled, .dictationModel,
             .dictationMicrophone, .fileSearchEnabled, .fileSearchScopes, .notesEnabled,
             .notesFolder, .snippetsFolder, .navigationEnabled, .windowManagementEnabled,
-            .clipboardEnabled, .aiSidebarPeek, .captureQuickSaveFolder, .capturePresentationPresets,
-            .cleanupDeletionMode, .cleanupExclusions, .cleanupProjectIdleDays, .cleanupLargeFileThreshold,
-            .cleanupScheduleInterval, .cleanupLowSpaceAlert, .cleanupLowSpaceThreshold:
+            .clipboardEnabled, .emojiEnabled, .widgetFlight, .aiSidebarPeek, .captureQuickSaveFolder,
+            .capturePresentationPresets, .cleanupDeletionMode, .cleanupExclusions,
+            .cleanupProjectIdleDays, .cleanupLargeFileThreshold, .cleanupScheduleInterval,
+            .cleanupLowSpaceAlert, .cleanupLowSpaceThreshold:
             nil
         case .showInMenuBar: .showInMenuBar
         case .appearance, .animationsEnabled, .iconStyle: .appearance
         case .interfaceSize: .interfaceSize
-        case .compactMode, .compactBarCommands: .windowMode
+        case .compactMode, .showWidgetsInCompactMode, .compactBarCommands, .widgetLayout: .windowMode
         case .aiSystemPrompt, .aiSystemPromptEnabled: .aiCommands
         case .aiRetention: .aiChats
         case .dictationMode, .dictationPlaysSounds, .dictationDestination,
@@ -61,7 +62,7 @@ enum SyncSettingScope {
             .emojiGridColumns, .calendarShowInLauncher, .calendarLauncherLimit, .calendarSpan,
             .joinWindowMinutes, .autoJoinConfirms, .autoJoinNamedProvidersOnly, .meetingBrowser,
             .calendarMenuBarDisplay, .menuBarEvents, .menuBarLinkedEventsOnly,
-            .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent, .extensionsShowInLauncher:
+            .calendarMenuBarHidesWhenEmpty, .hideCurrentEvent:
             .otherSettings
         }
     }

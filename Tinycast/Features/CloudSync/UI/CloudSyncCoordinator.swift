@@ -6,23 +6,30 @@ import OSLog
 @MainActor
 @Observable
 final class CloudSyncCoordinator {
-    struct Counts: Codable, Equatable, Sendable {
-        let local: Int
-        let cloud: Int
-    }
-
     private static let logger = Logger(subsystem: "com.tinycast", category: "CloudSync")
     private static let changeDelay: Duration = .seconds(1)
     private static let refreshInterval: Duration = .seconds(15 * 60)
 
     private(set) var status: CloudSyncStatus = .off
-    private(set) var counts: [SyncCategory: Counts] = [:]
+    private(set) var counts: [SyncCategory: SyncLedger.Counts] = [:]
+    private(set) var waiting: Set<SyncCategory> = []
+    private(set) var setup: Set<SetupFeature> = []
     /// Why sync last turned itself off, until the switch is used again.
     private(set) var stopReason: CloudSyncStopReason?
 
     @ObservationIgnored private unowned let core: AppCore
     @ObservationIgnored private let store = CloudSyncStateStore()
     @ObservationIgnored private(set) lazy var devices = DeviceSyncSource(store: store)
+    @ObservationIgnored private lazy var settingsSource = SettingsSyncSource(
+        bindings: core.settingsBindings.bindings, commit: core.settingsBindings.commit,
+        settings: core.settings)
+    @ObservationIgnored private lazy var shortcutSource = EntryShortcutSyncSource(
+        aliases: core.aliases, hotKeys: core.hotKeys,
+        rows: { [unowned core] in
+            Set(core.appIndex.apps.map(\.id))
+                .union(core.quicklinks.quicklinks.map(\.entryID))
+                .union(core.snippetsStore.snippets.map(\.entryID))
+        }, entryKeys: { [unowned self] in self.entryKeys })
     @ObservationIgnored private lazy var sources: [any SyncSource] = makeSources()
     @ObservationIgnored private var session: CloudSyncSession?
     @ObservationIgnored private var startTask: Task<Void, Never>?
@@ -91,10 +98,14 @@ final class CloudSyncCoordinator {
             } else {
                 settings.iCloudSyncDisabledCategories.insert(category)
             }
-            store.clearDeferred(in: category)
-            store.update { $0.ledger.forget(category) }
+            forget(category)
             refreshCounts()
         }
+    }
+
+    private func forget(_ category: SyncCategory) {
+        store.clearDeferred(in: category)
+        store.update { $0.ledger.forget(category) }
     }
 
     func refresh() {
@@ -158,7 +169,7 @@ final class CloudSyncCoordinator {
             Self.logger.notice("Sync is starting")
             CloudSyncAvailability.registerForPushes()
             let session = CloudSyncSession(
-                container: container, store: store, sources: sources,
+                store: store, sources: sources,
                 isEnabled: { [weak self] in self?.includes($0) ?? false },
                 onEvent: { [weak self] in self?.handle($0) })
             self.session = session
@@ -168,7 +179,7 @@ final class CloudSyncCoordinator {
             observeWake()
             startRefreshing()
             forgetRebuiltClipboard()
-            await session.start()
+            await session.start(database: container.privateCloudDatabase)
             refreshCounts()
         }
     }
@@ -192,6 +203,8 @@ final class CloudSyncCoordinator {
             store.reset()
             devices.reset()
             counts = [:]
+            setup = []
+            waiting = []
             status = .off
         }
     }
@@ -214,12 +227,32 @@ final class CloudSyncCoordinator {
     }
 
     private func refreshCounts() {
-        let ledger = store.state.ledger
-        counts = Dictionary(
-            uniqueKeysWithValues: SyncCategory.allCases.filter(\.isCounted).map { category in
-                let counts = ledger.counts(of: category)
-                return (category, Counts(local: counts.local, cloud: counts.cloud))
-            })
+        let overview = store.state.ledger.overview()
+        counts = overview.counts
+        waiting = store.state.waitingCategories.filter(includes)
+        var features = Set(overview.syncedSettings.flatMap { settingsSource.setup[$0] ?? [] })
+        if shortcutSource.hasSyncedModifierShortcut(in: store.state.ledger) {
+            features.insert(.modifierShortcuts)
+        }
+        for source in overview.cloudSources {
+            switch source {
+            case .notes: features.insert(.pane(.notes))
+            case .snippets: features.insert(.pane(.snippets))
+            case .quicklinks: features.insert(.pane(.quicklinks))
+            case .clipboardText, .clipboardImages: features.insert(.pane(.clipboard))
+            case .chats, .chatPresets, .mcpServers: features.insert(.pane(.ai))
+            case .quickActions: features.insert(.pane(.quickActions))
+            case .device, .settings, .launcherLists, .launcherShortcuts: break
+            }
+        }
+        for (name, item) in store.state.deferred where !item.isDeletion {
+            guard SyncSourceID(recordName: name) == .launcherShortcuts,
+                let action = HotKeyAction(entryID: item.key),
+                let feature = SetupFeature.owner(of: action)
+            else { continue }
+            features.insert(feature)
+        }
+        setup = features
     }
 
     // MARK: Watching
@@ -239,23 +272,21 @@ final class CloudSyncCoordinator {
 
     /// A new folder or a rebuilt clipboard is a different set of items, so it merges, never deletes.
     private func observeFolders(generation: Int) {
-        let folders = (core.settings.notesFolder, core.settings.snippetsFolder)
+        let folders = (core.notesStore.notesDirectory, core.snippetsStore.snippetsDirectory)
         withObservationTracking {
-            _ = core.settings.notesFolder
-            _ = core.settings.snippetsFolder
+            _ = core.notesStore.notesDirectory
+            _ = core.snippetsStore.snippetsDirectory
             _ = core.clipboardStore.wasRebuilt
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, generation == self.generation, let session else { return }
                 observeFolders(generation: generation)
-                let notesMoved = folders.0 != self.core.settings.notesFolder
-                let snippetsMoved = folders.1 != self.core.settings.snippetsFolder
+                let notesMoved = folders.0 != self.core.notesStore.notesDirectory
+                let snippetsMoved = folders.1 != self.core.snippetsStore.snippetsDirectory
                 let rebuilt = forgetRebuiltClipboard()
                 guard notesMoved || snippetsMoved || rebuilt else { return }
-                store.update { state in
-                    if notesMoved { state.ledger.forget(.notes) }
-                    if snippetsMoved { state.ledger.forget(.snippets) }
-                }
+                if notesMoved { forget(.notes) }
+                if snippetsMoved { forget(.snippets) }
                 await session.join()
             }
         }
@@ -320,31 +351,30 @@ final class CloudSyncCoordinator {
         accountObserver = NotificationToken(token, center: center)
     }
 
+    private var entryKeys: SyncEntryKey {
+        SyncEntryKey(
+            snippetFolder: core.snippetsStore.snippetsDirectory,
+            homeDirectory: FileManager.default.homeDirectoryForCurrentUser)
+    }
+
     private func makeSources() -> [any SyncSource] {
         let core = core
-        let entryKeys = {
-            SyncEntryKey(
-                snippetFolder: core.snippetsStore.snippetsDirectory,
-                homeDirectory: FileManager.default.homeDirectoryForCurrentUser)
-        }
+        let defaultNotes = AppPaths.contentFolder(nil, named: "Notes")
         let aiIsOn = { core.settings.aiEnabled }
-        let rows = {
-            Set(core.appIndex.apps.map(\.id))
-                .union(core.quicklinks.quicklinks.map(\.entryID))
-                .union(core.snippetsStore.snippets.map(\.entryID))
-                .union(core.extensions.installed.flatMap(\.commandEntryIDs))
-        }
         return [
             devices,
-            SettingsSyncSource(
-                bindings: core.settingsBindings.bindings, commit: core.settingsBindings.commit,
-                settings: core.settings),
-            EntryShortcutSyncSource(
-                aliases: core.aliases, hotKeys: core.hotKeys, rows: rows, entryKeys: entryKeys),
+            settingsSource,
+            shortcutSource,
             LauncherListSyncSource(
-                favorites: core.favorites, fallbacks: core.fallbacks, entryKeys: entryKeys),
-            SnippetSyncSource(store: core.snippetsStore),
-            NoteSyncSource(store: core.notesStore),
+                favorites: core.favorites, fallbacks: core.fallbacks,
+                entryKeys: { [unowned self] in self.entryKeys }),
+            SnippetSyncSource(store: core.snippetsStore, syncState: store),
+            NoteSyncSource(store: core.notesStore, syncState: store) { [unowned self, unowned core] in
+                // A missing folder we previously synced must never look like mass deletion.
+                core.settings.notesEnabled && core.settings.notesFolder == nil && syncs(.notes)
+                    && core.notesStore.notesDirectory == defaultNotes
+                    && !store.state.ledger.hasLocalNotes
+            },
             QuicklinkSyncSource(store: core.quicklinks),
             ChatSyncSource(
                 store: core.chatHistory, isActive: aiIsOn, answering: { core.aiChats.answeringIDs }),
@@ -353,7 +383,6 @@ final class CloudSyncCoordinator {
             RecordSyncSource.mcpServers(
                 { core.mcpSettings.servers }, apply: { core.mcpCoordinator.applySynced($0) },
                 remove: { id in (try? core.mcpCoordinator.remove(id)) != nil }),
-            ExtensionSyncSource(manager: core.extensions),
             ClipboardSyncSource(.text, store: core.clipboardStore) { [unowned self] in
                 core.settings.clipboardEnabled && includes(.clipboardText)
             },

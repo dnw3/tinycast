@@ -67,7 +67,7 @@ struct CaptureVideoView: View {
                             CaptureToolbarGlyph(symbol: "ellipsis")
                         }
                         .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-                        .tooltip(String(localized: "Video Actions")).accessibilityLabel(
+                        .help(String(localized: "Video Actions")).accessibilityLabel(
                             String(localized: "Video Actions"))
                         CaptureIconButton(
                             title: String(localized: "Save Video"), symbol: "square.and.arrow.down",
@@ -135,7 +135,7 @@ struct CaptureVideoView: View {
                             CaptureToolbarGlyph(symbol: "square.3.layers.3d")
                         }
                         .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-                        .tooltip(String(localized: "Video Effects")).accessibilityLabel(
+                        .help(String(localized: "Video Effects")).accessibilityLabel(
                             String(localized: "Video Effects"))
                     }
                     CaptureIconButton(

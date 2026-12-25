@@ -73,6 +73,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case importSettings = "command:import-settings"
     case importFromRaycast = "command:import-from-raycast"
     case checkForUpdates = "command:check-for-updates"
+    case manageWidgets = "command:manage-widgets"
     case settings = "command:settings"
     case about = "command:about"
     case support = "command:support"
@@ -182,6 +183,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .importSettings: return "Import Backup"
         case .importFromRaycast: return "Import from Raycast"
         case .checkForUpdates: return "Check for Updates"
+        case .manageWidgets: return "Manage Widgets"
         case .settings: return "Tinycast Settings"
         case .about: return "About Tinycast"
         case .support: return "Support Tinycast"
@@ -292,6 +294,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .importSettings: return "square.and.arrow.down.fill"
         case .importFromRaycast: return "arrow.down.doc.fill"
         case .checkForUpdates: return "arrow.down.circle.fill"
+        case .manageWidgets: return SettingsTab.widgets.systemImage
         case .settings: return "gearshape.fill"
         case .about: return "info.circle.fill"
         case .support: return "heart.fill"
@@ -301,6 +304,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
 
     var tint: IconTint {
         switch self {
+        case .manageWidgets: return SettingsTab.widgets.tint
         case .quickAI, .aiChat: return .purple
         case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially:
             return .indigo

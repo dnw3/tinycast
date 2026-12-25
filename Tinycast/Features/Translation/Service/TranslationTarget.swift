@@ -13,7 +13,7 @@ struct TranslationTarget {
 
     static func capture(in app: NSRunningApplication) -> Self? {
         guard Permissions.isAccessibilityTrusted(),
-            let element = AccessibilityText.focusedElement(in: app),
+            let element = try? AccessibilityText.focusedElement(in: app),
             let value = value(in: element), let range = range(in: element),
             Range(range, in: value) != nil,
             isEditable(element)
@@ -23,7 +23,7 @@ struct TranslationTarget {
 
     func isCurrent() -> Bool {
         guard !app.isTerminated, Permissions.isAccessibilityTrusted(),
-            let focused = AccessibilityText.focusedElement(in: app), CFEqual(focused, element),
+            let focused = try? AccessibilityText.focusedElement(in: app), CFEqual(focused, element),
             Self.isEditable(focused),
             let current = Self.value(in: focused), let currentRange = Self.range(in: focused)
         else { return false }

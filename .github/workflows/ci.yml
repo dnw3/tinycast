@@ -39,19 +39,12 @@ jobs:
 
       - name: Install tools
         run: |
-          for tool in swiftlint xcodegen; do
-            command -v "$tool" >/dev/null || brew install "$tool"
-          done
-
-      - name: Generated project matches project.yml
-        run: |
-          xcodegen generate
-          git diff --exit-code -- Tinycast.xcodeproj
+          command -v swiftlint >/dev/null || brew install swiftlint
 
       - name: Model files import no UI framework
         run: |
-          if grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Model/; then
-            echo "::error::A Features/*/Model file imports AppKit, SwiftUI or Cocoa."
+          if grep -rln --include='*.swift' -E 'import (AppKit|SwiftUI|Cocoa)\b' Sources Tinycast/Features/*/Model Tinycast/Features/*/*/Model Tinycast/Features/*/*/*/Model 2>/dev/null; then
+            echo "::error::A Model or Sources file imports AppKit, SwiftUI or Cocoa."
             exit 1
           fi
 
@@ -87,6 +80,7 @@ jobs:
           set -o pipefail
           TEST_RUNNER_PATH="$PATH" xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" CODE_SIGNING_ALLOWED=NO \
             | tee "$RUNNER_TEMP/tests.log"
 

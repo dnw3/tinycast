@@ -19,29 +19,28 @@ forgotten.
 - **`snippetsEnabled` is excluded, and that is a security control.** It doubles as consent to keystroke
   listening, so an imported file must not be able to grant it. A `Mirror` or a macro is the wrong
   answer: neither can be read to check what is covered.
-- **A flag that grants a capability is never carried by a backup**, whether it is excluded from
-  `SettingsBackupCoverage` like `snippetsEnabled` or kept out of `AppSettings` entirely. Importing a
-  config must not be able to grant something the user never granted. `FallbackStore` is the second
-  case: its order and checkboxes live on their own `UserDefaults` keys precisely so an import cannot
-  arm **Run Shell Command** in someone's launcher. This change adds _content_, never a capability.
+- **A backup cannot grant a capability.** `SettingsBackupCoverage` excludes `snippetsEnabled` and
+  `extensionsEnabled`. `FallbackStore` keeps its order and checkboxes on separate `UserDefaults`
+  keys outside `AppSettings`, so an import cannot enable **Run Shell Command** in the launcher.
 - **A ticked category applies only its own fields.** Import reads every JSON file back through
   `slice(for:)`, so a crafted `settings.json` that also names custom commands cannot restore them
   unless **Custom Commands** is ticked and `confirmExecutableImport` is answered. `BackupArchiveTests`
   writes one file holding every field under each category's name and checks what each reads back.
-- **No absolute path may enter a `.tinycast`.** A clip's `imagePath` names a file on the Mac that wrote
-  it, so `BackupClipboardItem` carries a bundle-relative `imageName` instead. `BackupArchiveTests`
-  asserts the produced file contains neither `/Users` nor `/Library`, the analogue of
-  `SettingsBackupTests`'s `snippetsEnabled` check, and for the same reason: this file gets sent to
-  people.
+- **Clipboard file references can reveal absolute paths.** A [referenced file](clipboard.md#referenced-files)
+  travels as its full path without its contents. An image clip carries only a bundle-relative
+  `imageName` and the image itself. Its private storage path stays on this Mac. Export counts missing
+  files and images together as unavailable clipboard items.
+- **A selected library must be readable.** Export fails if Quicklinks is unavailable, the clipboard
+  query fails or a chosen document folder cannot be listed. An unused default Notes or Snippets
+  folder counts as empty. An available, empty Quicklinks library still exports an empty replacement.
 - **The file carries a format version and a reader accepts only its own.** That is a guard, not a
   migration: the comparison is `==`, so an older and a newer file fail identically and by the same
   statement. Writing it any other way is the first line of a backup-format migration, and there is none.
-- **Extensions, custom quick actions, chat presets, AI chat history, MCP servers, dictation, Keychain
-  material and anything in `Caches` never travel.** An extension is third-party code and third-party
-  data; a custom action and a preset follow their own features' invariants
-  ([quick-actions.md](quick-actions.md), [ai.md](ai.md)); chat history and API keys stay on the Mac
-  that had them; a cache regenerates on its own. `BackupExclusion` lists each in the pane, so the
-  rule is visible rather than a silent gap.
+- **Custom quick actions, chat presets, AI chat history, MCP servers, dictation, Keychain material
+  and anything in `Caches` never travel.** A custom action and a preset follow their own features'
+  invariants ([quick-actions.md](quick-actions.md), [ai.md](ai.md)); chat history and API keys stay
+  on the Mac that had them; a cache regenerates on its own. `BackupExclusion` lists each in the
+  pane, so the rule is visible rather than a silent gap.
 - **`BackupCategory` names every category, and its `descriptor` switch is exhaustive.** A new case
   fails to build until it names a label, a symbol, a tint, a bundle subpath (its JSON file or its
   directory) and a count noun, the same bargain `AppEntry.Kind` makes, and why the bundle layout is
@@ -56,7 +55,7 @@ forgotten.
 | `Model/BackupManifest.swift`                              | The table of contents, the format constant and its guard                               |
 | `Model/BackupBundle.swift`                                | The payload directory's layout and part-by-part encode/decode                          |
 | `Model/BackupArchive.swift`                               | Directory ⇄ `.tinycast`; the only file importing `AppleArchive`                        |
-| `Model/BackupClipboardItem.swift`                         | The portable clip, with no path in it                                                  |
+| `Model/BackupClipboardItem.swift`                         | The portable clip, with bundle-relative image names                                    |
 | `Model/SettingsBackup.swift`                              | The settings, hotkey payloads, one slice per JSON category, and their `Codable` shape  |
 | `Model/SettingsBackupCoverage.swift`                      | The coverage declaration checked by `SettingsBackupTests`                                            |
 | `Model/RaycastImport.swift`                               | The importable categories, the `Result` and its per-category trim                      |
@@ -108,12 +107,16 @@ whose hardlink dedup would record a link to a blob outside the staged tree. `MTM
 note list sorts on modification date. LZFSE rather than LZMA because clipboard PNGs dominate the
 payload and are already compressed.
 
+**Markdown selection.** Export includes visible regular files with a case-insensitive `.md`
+extension at the top level of each folder. A linked Markdown file travels under the link's name
+with the target's contents. A directory ending in `.md` contributes nothing. Import accepts the same
+extension variants and reads the documents off the main actor.
+
 **Extraction is filtered, not trusted.** `BackupArchive.open` passes an `ArchiveHeader.EntryFilter`
 that returns `.skip` for any entry whose path is absolute or contains `..`, and then refuses an extract
 holding a symbolic link: a link entry names no `..` at all, so the path filter passes it, and reading
-through one would leave the tree the caller chose. Composing resolves a link for the same reason, so a
-symlinked note travels as a file. `BackupArchiveTests` builds both hostile archives header-by-header
-and asserts nothing escapes.
+through one would leave the tree the caller chose. `BackupArchiveTests` builds both hostile archives
+header-by-header and asserts nothing escapes.
 
 **Staging lives in `Caches`, not `temporaryDirectory`.** It has to sit on the same volume as
 Application Support for a clipboard PNG to cross into the bundle as a hardlink rather than a copy.
@@ -133,7 +136,7 @@ until the import finishes. `BackupStaging` sweeps trees left by crashes after a 
 
 `SettingsBackupTests` asserts that every `AppSettingsKey` appears in exactly one table, that no field
 claims a key twice, that every exclusion names a real key and carries a non-empty reason, and that each
-capability-granting key (`snippetsEnabled`, `extensionsEnabled`, `calendarEnabled`,
+capability-granting key (`snippetsEnabled`, `calendarEnabled`,
 `autoJoinMeetings`, `cameraPreview`, `quickActionsEnabled`) is named individually as excluded. The
 duplication between `AppSettings` and this file is the point: it forces a decision about every new
 setting rather than defaulting it into a backup.
@@ -141,8 +144,18 @@ setting rather than defaulting it into a backup.
 ## Importing
 
 Applying an import writes through `AppSettings` like any other change, so feature switches reproject into
-the launcher through the normal observation path. An import reports a summary of what it applied; it is
-not silent, because a settings file that quietly changes hotkeys is hostile.
+the launcher through the normal observation path. A `BackupReport` carries applied counts, skipped
+items and setup candidates across the Settings process boundary. Only shortcuts that were saved
+contribute a setup candidate. A conflict keeps the existing owner and names both actions. Settings
+keeps the latest review for this window until Done, so visiting a feature and going back works.
+The launcher opens the same review when setup is needed or items were skipped. When an import
+finishes while another pane is open, the review waits in Backup without switching panes.
+
+The review checks the current feature switches and local access. Notes, Window Management and
+File Search can be turned on directly. File results in the launcher are a separate choice.
+Snippets uses its existing confirmation. Saved modifier-only shortcuts, including the launcher
+shortcut, share one **Grant Access** row while the shortcut listener needs permission. Nothing
+in the report grants permission.
 
 Per category:
 
@@ -152,10 +165,14 @@ Per category:
 - **Clipboard** streams through `ClipboardStore.importStoredItems`, off the main actor and on its own
   connection: a restored history runs past the memory window and must never sit in memory or freeze the
   UI. A row is deduped on its text, or on the path its image takes; the blob keeps the name the bundle
-  gave it, so importing one file twice lands on the same path and adds nothing. Only a file inside
-  `imagesDir` is one retention can ever reclaim, which is why the blob moves there before the row lands.
-- **Snippets** merge through `importSnippets`, deduped on name and body so importing the same file
-  twice doesn't leave a second copy of everything. Importing snippets does not enable snippets.
+  gave it, so importing one file twice lands on the same path and adds nothing. A database rebuild
+  can leave an image without a row. Restore reuses it if the bytes match, or picks a fresh filename
+  if they differ. Only a file inside `imagesDir` is one retention can ever reclaim.
+  The import reports only committed rows. If an insert or commit fails, the clipboard batch rolls
+  back, newly adopted images are removed and the review reports the failure. Other categories continue.
+- **Snippets** merge by name, body and keyword. The repository reads disk under the batch write
+  lock, so duplicates within one batch and repeat imports are skipped even with Snippets off.
+  Importing snippets leaves the switch alone.
 - **Notes** land as new files through `NotesRepository.importNotes`, which suffixes a title that is
   already taken rather than overwriting it.
 - **Learning** replaces. Merging two Macs' frecency tables produces a table describing neither.

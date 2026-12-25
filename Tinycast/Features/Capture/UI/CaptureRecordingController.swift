@@ -27,6 +27,7 @@ final class CaptureRecordingController {
         panel.level = .floating
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.isReleasedWhenClosed = false
         panel.backgroundColor = .clear
         panel.isOpaque = false
@@ -122,7 +123,7 @@ final class CaptureRecordingController {
                             CaptureToolbarGlyph(symbol: "ellipsis")
                         }
                         .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-                        .accessibilityLabel(String(localized: "More Recording Actions")).tooltip(
+                        .accessibilityLabel(String(localized: "More Recording Actions")).help(
                             String(localized: "More Recording Actions"))
                     }
                 }

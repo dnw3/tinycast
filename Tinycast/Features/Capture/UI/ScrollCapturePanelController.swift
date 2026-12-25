@@ -37,6 +37,7 @@ final class ScrollCapturePanelController {
         panel.level = .floating
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.isReleasedWhenClosed = false
         panel.backgroundColor = .clear
         panel.isOpaque = false
@@ -206,7 +207,7 @@ final class ScrollCapturePanelController {
                         if session.lost {
                             Button("Go On from Here") { coordinator.bridgeScroll() }
                                 .buttonStyle(.modalAction(.standard, fillsWidth: false))
-                                .tooltip(String(localized: "Adds what is on screen now and leaves out what was scrolled past"))
+                                .help(String(localized: "Adds what is on screen now and leaves out what was scrolled past"))
                         }
                     }
                     .captureNotice(metrics)
@@ -226,7 +227,7 @@ final class ScrollCapturePanelController {
                         .accessibilityValue(
                             "\(session.document.size.width) × \(session.document.size.height) pixels"
                         )
-                        .tooltip(session.notice)
+                        .help(session.notice)
                     CaptureIconButton(
                         title: String(localized: "Auto Scroll"), symbol: "arrow.down.to.line",
                         shortcut: "A", selected: session.automatic
@@ -267,7 +268,7 @@ final class ScrollCapturePanelController {
                         CaptureToolbarGlyph(symbol: "ellipsis")
                     }
                     .menuStyle(CaptureToolbarMenuStyle()).fixedSize()
-                    .accessibilityLabel(String(localized: "More Scrolling Actions")).tooltip(
+                    .accessibilityLabel(String(localized: "More Scrolling Actions")).help(
                         String(localized: "More Scrolling Actions"))
                 }
                 .frame(height: metrics.scaled(Theme.Size.captureScrollBar.height) - metrics.spacing.xs * 2)

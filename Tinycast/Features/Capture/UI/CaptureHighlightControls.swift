@@ -12,6 +12,6 @@ struct CaptureHighlightControls: View {
             Button("Text Lines…") { coordinator.prepareTextHighlight() }
         }
         .fixedSize().focusable(false).accessibilityLabel(String(localized: "Highlight Mode"))
-        .tooltip(String(localized: "Highlight freehand, or recognize text and drag across its lines"))
+        .help(String(localized: "Highlight freehand, or recognize text and drag across its lines"))
     }
 }

@@ -6,9 +6,14 @@ struct MessageHUDView: View {
         case progress
     }
 
+    struct Action {
+        let title: String
+        let perform: () -> Void
+    }
     let message: String
     let accessory: Accessory
     var onCancel: (() -> Void)?
+    var action: Action?
     @State private var hovered = false
     @Environment(\.metrics) private var metrics
 
@@ -43,10 +48,19 @@ struct MessageHUDView: View {
     private var content: some View {
         HStack(spacing: metrics.spacing.md) {
             mark
+                .accessibilityHidden(true)
             Text(message)
                 .font(metrics.typography.bar)
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
+            if let action {
+                BarButton(isSelected: true, action: action.perform) {
+                    Text(action.title)
+                        .font(metrics.typography.bar)
+                        .lineLimit(1)
+                }
+                .layoutPriority(1)
+            }
         }
         .padding(.horizontal, metrics.spacing.xl)
         .padding(.vertical, metrics.spacing.lg)

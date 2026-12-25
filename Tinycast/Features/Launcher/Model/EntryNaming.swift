@@ -6,9 +6,9 @@ enum EntryNaming {
         var name: String
         /// Ranked like the title: a translation, a renamed file, a snippet keyword.
         var alternateTitles: [String] = []
-        /// What the entry comes from, shown beside it: an extension's title.
+        /// Shown beside the name, for an entry whose name alone can't say what it acts on.
         var subtitle: String?
-        /// Found by, never ranked by: a declared name, an extension's keywords.
+        /// Found by, never ranked by: the bundle's declared name.
         var keywords: [String] = []
 
         init(name: String) { self.name = name }
@@ -35,11 +35,11 @@ enum EntryNaming {
 
     /// Info.plist lists repeat the name and ship `ALTERNATE_NAME_1` placeholders.
     static func usable(_ raw: [String], rejecting existing: [String]) -> [String] {
-        var seen = Set(existing.map { FuzzyMatch.normalized(strippingAppExtension($0)) })
+        var seen = Set(existing.map { SearchNormalization.fold(strippingAppExtension($0)) })
         return raw.compactMap { candidate in
             let name = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty, !isPlaceholder(name) else { return nil }
-            let key = FuzzyMatch.normalized(strippingAppExtension(name))
+            let key = SearchNormalization.fold(strippingAppExtension(name))
             guard !key.isEmpty, seen.insert(key).inserted else { return nil }
             return name
         }
